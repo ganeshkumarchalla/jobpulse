@@ -411,7 +411,10 @@ export function meetsMinCompensation50kInr(salaryRaw?: string): boolean {
   return true;
 }
 
-export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
+export async function fetchLiveOfficialAtsJobs(
+  rawQuery = "",
+  page = 1
+): Promise<{
   jobs: JobOpening[];
   companiesHit: string[];
   rawScannedCount: number;
@@ -601,9 +604,9 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
   })();
 
   // 5. Arbeitnow (multi-page startup & tech board across 100s of companies)
-  const arbeitnowPages = [1, 2].map(async (page) => {
+  const arbeitnowPages = [page, page + 1].map(async (p) => {
     const data = await fetchJsonWithTimeout<{ data?: ArbeitnowJob[] }>(
-      `https://www.arbeitnow.com/api/job-board-api?page=${page}`
+      `https://www.arbeitnow.com/api/job-board-api?page=${p}`
     );
     if (!data?.data?.length) return;
     rawScannedCount += data.data.length;
@@ -702,7 +705,7 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
   // 7. The Muse (engineering roles across companies)
   const musePromise = (async () => {
     const data = await fetchJsonWithTimeout<{ results?: MuseJob[] }>(
-      "https://www.themuse.com/api/public/jobs?category=Software%20Engineering&page=1"
+      `https://www.themuse.com/api/public/jobs?category=Software%20Engineering&page=${page}`
     );
     if (!data?.results?.length) return;
     rawScannedCount += data.results.length;

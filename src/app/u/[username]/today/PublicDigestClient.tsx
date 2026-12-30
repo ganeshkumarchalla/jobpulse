@@ -43,11 +43,64 @@ export function PublicDigestClient({
     "All World" | "India" | "Remote" | "Global"
   >("All World");
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [liveExtraJobs, setLiveExtraJobs] = React.useState<typeof jobs>([]);
+  const [isSearchingBackend, setIsSearchingBackend] = React.useState(false);
+  const [page, setPage] = React.useState(1);
   const [visibleLimit, setVisibleLimit] = React.useState(25);
   const [copied, setCopied] = React.useState(false);
 
-  // Show ALL scanned jobs across the world on the daily directory page
-  const allJobs = jobs;
+  // Merge context jobs + any backend-searched/paginated jobs
+  const allJobs = React.useMemo(() => {
+    const map = new Map<string, (typeof jobs)[number]>();
+    jobs.forEach((j) => map.set(j.id, j));
+    liveExtraJobs.forEach((j) => map.set(j.id, j));
+    return Array.from(map.values());
+  }, [jobs, liveExtraJobs]);
+
+  // Query backend /api/jobs/search when user types a search term
+  React.useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) {
+      setLiveExtraJobs([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setIsSearchingBackend(true);
+      try {
+        const res = await fetch(`/api/jobs/search?q=${encodeURIComponent(q)}`);
+        if (res.ok) {
+          const data = (await res.json()) as { jobs?: typeof jobs };
+          if (Array.isArray(data.jobs)) {
+            setLiveExtraJobs(data.jobs);
+          }
+        }
+      } finally {
+        setIsSearchingBackend(false);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const handleLoadNextPage = async () => {
+    const nextPage = page + 1;
+    setIsSearchingBackend(true);
+    try {
+      const q = searchQuery.trim();
+      const res = await fetch(
+        `/api/jobs/search?page=${nextPage}${q ? `&q=${encodeURIComponent(q)}` : ""}`
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { jobs?: typeof jobs };
+        if (Array.isArray(data.jobs) && data.jobs.length > 0) {
+          setLiveExtraJobs((prev) => [...prev, ...data.jobs!]);
+          setPage(nextPage);
+          setVisibleLimit((prev) => prev + 25);
+        }
+      }
+    } finally {
+      setIsSearchingBackend(false);
+    }
+  };
 
   const upcomingDates = React.useMemo(
     () => allJobs.filter((j) => Boolean(j.interviewLabel)),
@@ -359,14 +412,35 @@ export function PublicDigestClient({
               </a>
             ))}
 
-            {visibleJobs.length > visibleLimit && (
-              <div className="pt-2 flex justify-center">
+            {visibleJobs.length > visibleLimit ? (
+              <div className="pt-2 flex justify-center gap-2">
                 <Button
                   variant="secondary"
                   size="md"
                   onClick={() => setVisibleLimit((prev) => prev + 25)}
                 >
-                  Show More ({visibleJobs.length - visibleLimit} remaining)
+                  Show More ({visibleJobs.length - visibleLimit} loaded)
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  loading={isSearchingBackend}
+                  onClick={handleLoadNextPage}
+                >
+                  Fetch More Live Jobs
+                </Button>
+              </div>
+            ) : (
+              <div className="pt-2 flex justify-center">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  loading={isSearchingBackend}
+                  onClick={handleLoadNextPage}
+                >
+                  {isSearchingBackend
+                    ? "Scanning More Boards..."
+                    : "Load More Live Jobs from Internet"}
                 </Button>
               </div>
             )}
