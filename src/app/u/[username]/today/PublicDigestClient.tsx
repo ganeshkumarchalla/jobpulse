@@ -43,6 +43,7 @@ export function PublicDigestClient({
     "All World" | "India" | "Remote" | "Global"
   >("All World");
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [visibleLimit, setVisibleLimit] = React.useState(25);
   const [copied, setCopied] = React.useState(false);
 
   // Show ALL scanned jobs across the world on the daily directory page
@@ -274,54 +275,103 @@ export function PublicDigestClient({
         </div>
 
         {/* Classical Link-App Stack of Clickable Job Cards */}
-        <section className="space-y-3" aria-label="Direct job application links">
-          {visibleJobs.map((job, idx) => (
-            <a
-              key={job.id}
-              href={job.applyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ "--stagger": Math.min(idx + 1, 10) } as React.CSSProperties}
-              className="stagger-in apple-press liquid-glass group block bg-white dark:bg-transparent border border-zinc-200/80 dark:border-white/[0.16] hover:border-[#0A66C2]/50 dark:hover:border-[#8ed5ff]/50 rounded-[22px] p-4 sm:p-5 shadow-xs transition-all"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <CompanyLogo
-                  company={job.company}
-                  logoText={job.companyLogoText}
-                />
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm font-semibold text-[#09090B] dark:text-[#eef4ff] group-hover:text-[#0A66C2] dark:group-hover:text-[#8ed5ff] transition-colors">
-                      {job.title}
-                    </h2>
-                    <Badge variant="neutral">{job.platform}</Badge>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#52525B] dark:text-[#a8bbe0]">
-                    <span className="font-medium text-[#09090B] dark:text-[#eef4ff]">
-                      {job.company}
-                    </span>
-                    <span className="text-zinc-300 dark:text-white/20">•</span>
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
-                      {job.location} ({job.workMode})
-                    </span>
-                    <span className="text-zinc-300 dark:text-white/20">•</span>
-                    <span className="font-medium text-[#09090B] dark:text-[#eef4ff] tabular-nums">
-                      {job.compensation}
-                    </span>
+        {isSyncing && allJobs.length === 0 ? (
+          <div className="space-y-3" aria-busy="true" aria-label="Loading live jobs">
+            {[0, 1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="liquid-glass bg-white dark:bg-transparent border border-zinc-200/80 dark:border-white/[0.14] rounded-[22px] p-5 animate-pulse flex items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-3.5 flex-1">
+                  <div className="h-10 w-10 rounded-xl bg-zinc-200 dark:bg-white/10 shrink-0" />
+                  <div className="space-y-2 flex-1">
+                    <div className="h-4 w-48 rounded bg-zinc-200 dark:bg-white/10" />
+                    <div className="h-3 w-32 rounded bg-zinc-100 dark:bg-white/5" />
                   </div>
                 </div>
+                <div className="h-9 w-20 rounded-full bg-zinc-200 dark:bg-white/10 shrink-0" />
               </div>
+            ))}
+          </div>
+        ) : visibleJobs.length === 0 ? (
+          <div className="liquid-glass bg-white dark:bg-transparent border border-zinc-200/80 dark:border-white/[0.14] rounded-[22px] p-10 text-center space-y-3">
+            <p className="text-sm font-semibold text-[#09090B] dark:text-[#eef4ff]">
+              No openings matched your filters
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSearchQuery("");
+                setRegionFilter("All World");
+                setPlatformFilter("All");
+              }}
+            >
+              Reset Filters
+            </Button>
+          </div>
+        ) : (
+          <section className="space-y-3" aria-label="Direct job application links">
+            {visibleJobs.slice(0, visibleLimit).map((job, idx) => (
+              <a
+                key={job.id}
+                href={job.applyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ "--stagger": Math.min(idx + 1, 8) } as React.CSSProperties}
+                className="stagger-in apple-press liquid-glass group block bg-white dark:bg-transparent border border-zinc-200/80 dark:border-white/[0.16] hover:border-[#0A66C2]/50 dark:hover:border-[#8ed5ff]/50 rounded-[22px] p-4 sm:p-5 shadow-xs transition-all"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <CompanyLogo
+                      company={job.company}
+                      logoText={job.companyLogoText}
+                    />
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-sm font-semibold text-[#09090B] dark:text-[#eef4ff] group-hover:text-[#0A66C2] dark:group-hover:text-[#8ed5ff] transition-colors">
+                          {job.title}
+                        </h2>
+                        <Badge variant="neutral">{job.platform}</Badge>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#52525B] dark:text-[#a8bbe0]">
+                        <span className="font-medium text-[#09090B] dark:text-[#eef4ff]">
+                          {job.company}
+                        </span>
+                        <span className="text-zinc-300 dark:text-white/20">•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3 w-3" />
+                          {job.location} ({job.workMode})
+                        </span>
+                        <span className="text-zinc-300 dark:text-white/20">•</span>
+                        <span className="font-medium text-[#09090B] dark:text-[#eef4ff] tabular-nums">
+                          {job.compensation}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
 
-                <span className="pill-white shrink-0 whitespace-nowrap w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-[#0A66C2] text-white text-xs font-semibold">
-                  <span>Apply</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </span>
+                  <span className="pill-white shrink-0 whitespace-nowrap w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-[#0A66C2] text-white text-xs font-semibold">
+                    <span>Apply</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </a>
+            ))}
+
+            {visibleJobs.length > visibleLimit && (
+              <div className="pt-2 flex justify-center">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setVisibleLimit((prev) => prev + 25)}
+                >
+                  Show More ({visibleJobs.length - visibleLimit} remaining)
+                </Button>
               </div>
-            </a>
-          ))}
-        </section>
+            )}
+          </section>
+        )}
 
         {/* Daily SEO Topics Footer (helps search discovery cleanly without clutter) */}
         <footer className="pt-4 border-t border-zinc-200/75 dark:border-white/[0.1] text-center space-y-2.5">
