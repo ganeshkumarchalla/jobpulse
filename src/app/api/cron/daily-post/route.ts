@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { INITIAL_JOBS, INITIAL_SCHEDULE_CONFIG } from "@/lib/mock-data";
+import { INITIAL_SCHEDULE_CONFIG } from "@/lib/mock-data";
+import { fetchLiveOfficialAtsJobs } from "@/lib/live-jobs";
 import {
   generateLinkedInPost,
   LINKEDIN_MAX_CHARS,
@@ -14,13 +15,23 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
+  const { jobs } = await fetchLiveOfficialAtsJobs();
+  if (jobs.length === 0) {
+    return NextResponse.json({
+      ok: true,
+      job: "daily-post",
+      status: "skipped_no_jobs",
+      executedAt: new Date().toISOString(),
+    });
+  }
+
   const bestJobs = selectBestJobsForCharacterLimit(
-    INITIAL_JOBS,
+    jobs,
     INITIAL_SCHEDULE_CONFIG,
     "demo"
   );
   const selectedIds = new Set(bestJobs.map((j) => j.id));
-  const preparedJobs = INITIAL_JOBS.map((j) => ({
+  const preparedJobs = jobs.map((j) => ({
     ...j,
     selectedForPost: selectedIds.has(j.id),
   }));
@@ -31,6 +42,39 @@ export async function GET(request: Request) {
     "demo"
   );
 
+  // If a persistent system LinkedIn token is configured in env, publish automatically
+  const systemToken = process.env.LINKEDIN_SYSTEM_ACCESS_TOKEN;
+  const systemUrn = process.env.LINKEDIN_SYSTEM_PERSON_URN;
+  let publishedUrn: string | null = null;
+
+  if (systemToken && systemUrn && commentary.length <= LINKEDIN_MAX_CHARS) {
+    const liRes = await fetch("https://api.linkedin.com/v2/ugcPosts", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${systemToken}`,
+        "Content-Type": "application/json",
+        "X-Restli-Protocol-Version": "2.0.0",
+      },
+      body: JSON.stringify({
+        author: systemUrn,
+        lifecycleState: "PUBLISHED",
+        specificContent: {
+          "com.linkedin.ugc.ShareContent": {
+            shareCommentary: { text: commentary },
+            shareMediaCategory: "NONE",
+          },
+        },
+        visibility: {
+          "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC",
+        },
+      }),
+    });
+
+    if (liRes.ok) {
+      publishedUrn = liRes.headers.get("x-restli-id");
+    }
+  }
+
   return NextResponse.json({
     ok: true,
     job: "daily-post",
@@ -38,6 +82,8 @@ export async function GET(request: Request) {
     includedRoles: bestJobs.length,
     charCount: commentary.length,
     withinLimit: commentary.length <= LINKEDIN_MAX_CHARS,
+    publishedToLinkedIn: Boolean(publishedUrn),
+    publishedUrn,
     executedAt: new Date().toISOString(),
   });
 }

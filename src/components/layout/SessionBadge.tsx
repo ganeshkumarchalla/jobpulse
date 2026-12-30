@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useAutomator } from "@/context/automator-context";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 
 export function SessionBadge({ compact = false }: { compact?: boolean }) {
   const { session } = useAutomator();
@@ -17,9 +18,7 @@ export function SessionBadge({ compact = false }: { compact?: boolean }) {
           : "bg-zinc-50/80 dark:bg-white/[0.04] border-zinc-200/80 dark:border-white/[0.08] hover:bg-zinc-100/80 dark:hover:bg-white/[0.08]"
       }`}
     >
-      <div className="h-8 w-8 rounded-full bg-[#0A66C2] text-white flex items-center justify-center text-xs font-semibold shrink-0">
-        AM
-      </div>
+      <UserAvatar name={session.name} avatarUrl={session.avatarUrl} size="sm" />
       {!compact && (
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-[#09090B] dark:text-zinc-100 truncate">

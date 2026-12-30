@@ -120,6 +120,7 @@ export default function DashboardPage() {
             <LinkedInPostPreview
               authorName={session.name}
               authorHeadline={session.headline}
+              avatarUrl={session.avatarUrl}
               timestampLabel="Just now"
               content={draftText}
               includeShareableLink={config.includeShareableLink}

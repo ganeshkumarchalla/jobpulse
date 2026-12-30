@@ -9,10 +9,12 @@ import {
   Send,
   ExternalLink,
 } from "lucide-react";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 
 interface LinkedInPostPreviewProps {
   authorName: string;
   authorHeadline: string;
+  avatarUrl?: string;
   timestampLabel?: string;
   content: string;
   includeShareableLink?: boolean;
@@ -55,18 +57,12 @@ function renderFormattedLine(line: string, lineIdx: number) {
 export function LinkedInPostPreview({
   authorName,
   authorHeadline,
+  avatarUrl,
   timestampLabel = "Just now",
   content,
   includeShareableLink = true,
   digestUrl = "jobpulse.app/u/demo/today",
 }: LinkedInPostPreviewProps) {
-  const initials = authorName
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
   const lines = content.split("\n");
 
   return (
@@ -76,9 +72,7 @@ export function LinkedInPostPreview({
     >
       {/* LinkedIn Post Header */}
       <div className="p-4 pb-3 flex items-start gap-3">
-        <div className="h-11 w-11 rounded-full bg-[#0A66C2] text-white flex items-center justify-center text-sm font-semibold shrink-0">
-          {initials}
-        </div>
+        <UserAvatar name={authorName} avatarUrl={avatarUrl} size="md" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <p className="text-sm font-semibold text-[#09090B] dark:text-white truncate">

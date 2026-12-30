@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { LinkedInIcon } from "@/components/ui/LinkedInIcon";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { AlertSettings } from "@/types/automator";
 
 export default function SettingsPage() {
@@ -42,70 +43,59 @@ export default function SettingsPage() {
       {/* 1. LinkedIn OAuth Connection Card */}
       <Card staggerIndex={1}>
         <CardHeader>
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 text-[#0A66C2] dark:text-[#60A5FA] flex items-center justify-center">
-              <LinkedInIcon className="h-4 w-4" />
-            </div>
+          <div className="flex items-center gap-3">
+            <UserAvatar
+              name={session.name}
+              avatarUrl={session.avatarUrl}
+              size="md"
+            />
             <div>
               <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
-                LinkedIn OAuth Connection
+                {session.name}
               </h3>
-              <p className="text-xs text-[#71717A] dark:text-zinc-400">
-                Persistent 60-day member social session
+              <p className="text-xs text-[#71717A] dark:text-[#a8bbe0]">
+                {session.isRealOAuth
+                  ? "Connected LinkedIn Account"
+                  : "Persistent 60-day LinkedIn session"}
               </p>
             </div>
           </div>
           {isExpired ? (
             <Badge variant="rose">Reconnect Required</Badge>
           ) : (
-            <Badge variant="emerald" pulseDot>
-              Connected • {session.daysRemaining}d left
+            <Badge variant="neutral">
+              Active • {session.daysRemaining}d left
             </Badge>
           )}
         </CardHeader>
 
         <CardContent className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-zinc-50/70 dark:bg-white/[0.04] border border-zinc-200/70 dark:border-white/[0.08] p-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-2xl bg-zinc-50/70 dark:bg-white/[0.04] border border-zinc-200/70 dark:border-white/[0.08] p-4 text-xs">
             <div>
-              <span className="text-[#71717A] dark:text-zinc-400 block">
-                Connected Member
+              <span className="text-[#71717A] dark:text-[#a8bbe0] block">
+                Account Status
               </span>
-              <span className="font-semibold text-[#09090B] dark:text-white mt-0.5 block">
-                {session.name}
+              <span className="font-semibold text-[#09090B] dark:text-[#eef4ff] mt-0.5 block">
+                {session.isRealOAuth ? "Real LinkedIn OAuth" : "Demo Session"}
               </span>
             </div>
             <div>
-              <span className="text-[#71717A] dark:text-zinc-400 block">
-                LinkedIn Person URN
+              <span className="text-[#71717A] dark:text-[#a8bbe0] block">
+                LinkedIn Member ID
               </span>
-              <code className="font-mono text-[#09090B] dark:text-zinc-200 mt-0.5 block">
+              <code className="font-mono text-[#09090B] dark:text-zinc-200 mt-0.5 block truncate">
                 {session.personUrn}
               </code>
             </div>
             <div>
-              <span className="text-[#71717A] dark:text-zinc-400 block">
+              <span className="text-[#71717A] dark:text-[#a8bbe0] block">
                 Token Expiry Countdown
               </span>
-              <span className="font-semibold text-[#09090B] dark:text-white tabular-nums mt-0.5 block">
+              <span className="font-semibold text-[#09090B] dark:text-[#eef4ff] tabular-nums mt-0.5 block">
                 {isExpired
-                  ? "Expired (0 days remaining)"
-                  : `${session.daysRemaining} of ${session.totalDays} days remaining`}
+                  ? "Expired (0 days left)"
+                  : `${session.daysRemaining} of ${session.totalDays} days left`}
               </span>
-            </div>
-            <div>
-              <span className="text-[#71717A] dark:text-zinc-400 block">
-                Granted Scopes
-              </span>
-              <div className="flex flex-wrap gap-1.5 mt-1">
-                {session.scopes.map((scope) => (
-                  <code
-                    key={scope}
-                    className="px-1.5 py-0.5 rounded bg-white dark:bg-[#18181B] border border-zinc-200 dark:border-white/10 text-[11px] font-mono text-[#52525B] dark:text-zinc-300"
-                  >
-                    {scope}
-                  </code>
-                ))}
-              </div>
             </div>
           </div>
 

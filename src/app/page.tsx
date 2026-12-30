@@ -86,33 +86,22 @@ export default function LandingPage() {
               <div className="liquid-glass bg-white dark:bg-transparent border border-zinc-200/80 dark:border-white/[0.17] rounded-[28px] p-7 sm:p-8 shadow-xl space-y-6">
                 <div className="space-y-1">
                   <h2 className="text-lg font-semibold tracking-tight text-[#09090B] dark:text-[#eef4ff]">
-                    Get Started
+                    Connect LinkedIn to Automate
                   </h2>
                   <p className="text-xs text-[#71717A] dark:text-[#a8bbe0]">
-                    60-day persistent OAuth session • Zero manual posting
+                    Connect your LinkedIn account once to automate daily job postings &amp; direct apply links.
                   </p>
                 </div>
 
                 <div className="space-y-3">
-                  {oauthConfigured ? (
-                    <a
-                      href="/api/auth/linkedin"
-                      className="apple-press pill-white w-full h-11 px-5 rounded-full inline-flex items-center justify-center gap-2.5 text-sm font-semibold bg-[#0A66C2] text-white transition-all"
-                    >
-                      <LinkedInIcon className="h-4 w-4" />
-                      <span>Connect LinkedIn to Start</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </a>
-                  ) : (
-                    <Link
-                      href="/dashboard"
-                      className="apple-press pill-white w-full h-11 px-5 rounded-full inline-flex items-center justify-center gap-2.5 text-sm font-semibold bg-[#0A66C2] text-white transition-all"
-                    >
-                      <LinkedInIcon className="h-4 w-4" />
-                      <span>Connect LinkedIn to Start</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  )}
+                  <a
+                    href={oauthConfigured ? "/api/auth/linkedin" : "/settings"}
+                    className="apple-press pill-white w-full h-11 px-5 rounded-full inline-flex items-center justify-center gap-2.5 text-sm font-semibold bg-[#0A66C2] text-white transition-all"
+                  >
+                    <LinkedInIcon className="h-4 w-4" />
+                    <span>Connect LinkedIn to Automate</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
 
                   <div className="relative flex items-center py-2">
                     <div className="flex-grow border-t border-zinc-200 dark:border-white/[0.14]" />
