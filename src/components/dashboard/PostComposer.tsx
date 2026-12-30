@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { RefreshCw, Save, Send, Link2, Sparkles } from "lucide-react";
+import { RefreshCw, Save, Send, Link2, Sparkles, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { useAutomator } from "@/context/automator-context";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -147,9 +148,18 @@ export function PostComposer() {
           <div className="flex items-start gap-2.5 min-w-0">
             <Link2 className="h-4 w-4 text-[#0A66C2] dark:text-[#60A5FA] shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <p className="text-xs font-medium text-[#09090B] dark:text-zinc-100">
-                Include clean shareable digest link
-              </p>
+              <div className="flex items-center gap-2">
+                <p className="text-xs font-medium text-[#09090B] dark:text-zinc-100">
+                  Include clean shareable digest link
+                </p>
+                <Link
+                  href={`/u/${session.username}/today`}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0A66C2] dark:text-[#8ed5ff] hover:underline"
+                >
+                  <span>Open</span>
+                  <ExternalLink className="h-3 w-3" />
+                </Link>
+              </div>
               <p className="text-[11px] text-[#71717A] dark:text-zinc-400 truncate">
                 Use jobpulse.app/u/{session.username}/today instead of raw apply URLs
               </p>
