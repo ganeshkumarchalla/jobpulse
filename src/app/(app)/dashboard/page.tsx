@@ -61,23 +61,23 @@ export default function DashboardPage() {
       {/* 2. Autopilot Control & Next Run Card */}
       <AutopilotCard />
 
-      {/* 3. 4 Compact Metric Cards */}
+      {/* 3. 4 Compact Metric Cards (staggered one by one) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {metrics.map((m) => {
+        {metrics.map((m, idx) => {
           const Icon = m.icon;
           return (
-            <Card key={m.label}>
+            <Card key={m.label} staggerIndex={idx + 2}>
               <CardContent className="p-4 sm:p-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#71717A]">
+                  <span className="text-xs font-medium text-[#71717A] dark:text-zinc-400">
                     {m.label}
                   </span>
-                  <Icon className="h-4 w-4 text-[#71717A]" />
+                  <Icon className="h-4 w-4 text-[#71717A] dark:text-zinc-400" />
                 </div>
-                <p className="text-2xl font-semibold text-[#09090B] tracking-tight tabular-nums mt-2">
+                <p className="text-2xl font-semibold text-[#09090B] dark:text-white tracking-tight tabular-nums mt-2">
                   {m.value}
                 </p>
-                <p className="text-[11px] text-[#52525B] mt-1">{m.sub}</p>
+                <p className="text-[11px] text-[#52525B] dark:text-zinc-400 mt-1">{m.sub}</p>
               </CardContent>
             </Card>
           );
@@ -88,10 +88,10 @@ export default function DashboardPage() {
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-[#09090B] tracking-tight">
+            <h2 className="text-base font-semibold text-[#09090B] dark:text-white tracking-tight">
               Today&apos;s Post Studio
             </h2>
-            <p className="text-xs text-[#71717A]">
+            <p className="text-xs text-[#71717A] dark:text-zinc-400">
               Compiled from {selectedJobs.length} selected roles in your Job &amp; Date Radar.
             </p>
           </div>

@@ -41,9 +41,9 @@ export function Sidebar({
   const pathname = usePathname();
 
   const navContent = (isCollapsed: boolean) => (
-    <div className="flex flex-col h-full bg-white border-r border-zinc-200/80">
+    <div className="flex flex-col h-full bg-white/85 dark:bg-[#111114]/85 backdrop-blur-2xl border-r border-zinc-200/80 dark:border-white/[0.08]">
       {/* Brand header */}
-      <div className="h-14 px-4 border-b border-zinc-100 flex items-center justify-between gap-2 shrink-0">
+      <div className="h-14 px-4 border-b border-zinc-100 dark:border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
         <Link
           href="/"
           className="flex items-center min-w-0"
@@ -87,10 +87,10 @@ export function Sidebar({
               href={item.href}
               onClick={onCloseMobile}
               title={isCollapsed ? item.label : undefined}
-              className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+              className={`apple-press flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
                 active
-                  ? "bg-[#0A66C2]/10 text-[#0A66C2]"
-                  : "text-[#52525B] hover:text-[#09090B] hover:bg-zinc-100/80"
+                  ? "bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 text-[#0A66C2] dark:text-[#60A5FA]"
+                  : "text-[#52525B] dark:text-zinc-400 hover:text-[#09090B] dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-white/[0.06]"
               } ${isCollapsed ? "justify-center px-2" : ""}`}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -100,11 +100,11 @@ export function Sidebar({
         })}
 
         {!isCollapsed && (
-          <div className="pt-4 mt-4 border-t border-zinc-100">
+          <div className="pt-4 mt-4 border-t border-zinc-100 dark:border-white/[0.07]">
             <Link
               href="/u/demo/today"
               onClick={onCloseMobile}
-              className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#52525B] hover:text-[#09090B] hover:bg-zinc-100/80 transition-colors"
+              className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#52525B] dark:text-zinc-400 hover:text-[#09090B] dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-white/[0.06] transition-colors"
             >
               <span>Public Digest Page</span>
               <ExternalLink className="h-3.5 w-3.5 text-[#71717A]" />
@@ -114,7 +114,7 @@ export function Sidebar({
       </nav>
 
       {/* Footer session pill */}
-      <div className="p-3 border-t border-zinc-100 shrink-0">
+      <div className="p-3 border-t border-zinc-100 dark:border-white/[0.07] shrink-0">
         <SessionBadge compact={isCollapsed} />
       </div>
     </div>

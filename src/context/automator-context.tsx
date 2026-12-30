@@ -25,6 +25,8 @@ import {
 import { ToastContainer } from "@/components/ui/Toast";
 
 interface AutomatorContextValue {
+  theme: "dark" | "light";
+  toggleTheme: () => void;
   session: LinkedInSession;
   oauthConfigured: boolean;
   jobs: JobOpening[];
@@ -58,6 +60,7 @@ interface AutomatorContextValue {
 const AutomatorContext = React.createContext<AutomatorContextValue | null>(null);
 
 export function AutomatorProvider({ children }: { children: React.ReactNode }) {
+  const [theme, setTheme] = React.useState<"dark" | "light">("dark");
   const [session, setSession] = React.useState<LinkedInSession>(INITIAL_SESSION);
   const [oauthConfigured, setOauthConfigured] = React.useState(false);
   const [jobs, setJobs] = React.useState<JobOpening[]>(INITIAL_JOBS);
@@ -81,6 +84,22 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
   const [isSyncing, setIsSyncing] = React.useState(false);
   const [isPublishing, setIsPublishing] = React.useState(false);
   const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
+
+  React.useEffect(() => {
+    const saved = window.localStorage.getItem("jobpulse_theme");
+    const initial = saved === "light" ? "light" : "dark";
+    setTheme(initial);
+    document.documentElement.classList.toggle("dark", initial === "dark");
+  }, []);
+
+  const toggleTheme = React.useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      window.localStorage.setItem("jobpulse_theme", next);
+      document.documentElement.classList.toggle("dark", next === "dark");
+      return next;
+    });
+  }, []);
 
   React.useEffect(() => {
     let active = true;
@@ -448,6 +467,8 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
 
   const value = React.useMemo<AutomatorContextValue>(
     () => ({
+      theme,
+      toggleTheme,
       session,
       oauthConfigured,
       jobs,
@@ -478,6 +499,8 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
       addToast,
     }),
     [
+      theme,
+      toggleTheme,
       session,
       oauthConfigured,
       jobs,

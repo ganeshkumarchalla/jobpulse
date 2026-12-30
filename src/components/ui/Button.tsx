@@ -9,15 +9,15 @@ export interface ButtonProps
 
 const VARIANT_CLASSES: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary:
-    "bg-[#09090B] text-white hover:bg-zinc-800 border border-transparent shadow-xs",
+    "bg-[#09090B] dark:bg-white text-white dark:text-[#09090B] hover:bg-zinc-800 dark:hover:bg-zinc-200 border border-transparent shadow-xs",
   linkedin:
     "bg-[#0A66C2] text-white hover:bg-[#004182] border border-transparent shadow-xs",
   secondary:
-    "bg-white text-[#09090B] border border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300 shadow-xs",
+    "bg-white dark:bg-[#18181B] text-[#09090B] dark:text-zinc-100 border border-zinc-200 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:border-zinc-300 dark:hover:border-white/20 shadow-xs",
   ghost:
-    "bg-transparent text-[#52525B] hover:text-[#09090B] hover:bg-zinc-100 border border-transparent",
+    "bg-transparent text-[#52525B] dark:text-zinc-400 hover:text-[#09090B] dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 border border-transparent",
   danger:
-    "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100",
+    "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/25 hover:bg-rose-100 dark:hover:bg-rose-500/20",
 };
 
 const SIZE_CLASSES: Record<NonNullable<ButtonProps["size"]>, string> = {

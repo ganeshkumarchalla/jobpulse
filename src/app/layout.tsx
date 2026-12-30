@@ -29,9 +29,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} dark h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full bg-[#FAFAFA] text-[#09090B] selection:bg-[#0A66C2]/15 selection:text-[#0A66C2]">
+      <body className="min-h-full bg-[var(--bg)] text-[var(--text-primary)] selection:bg-[#0A66C2]/25 selection:text-[#0A66C2]">
         <AutomatorProvider>{children}</AutomatorProvider>
       </body>
     </html>

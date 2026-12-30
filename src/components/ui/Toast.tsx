@@ -20,7 +20,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="pointer-events-auto flex items-start gap-3 bg-white border border-zinc-200/90 rounded-xl p-3.5 shadow-lg transition-all"
+          className="stagger-in pointer-events-auto flex items-start gap-3 bg-white/95 dark:bg-[#18181B]/95 backdrop-blur-xl border border-zinc-200/90 dark:border-white/10 rounded-xl p-3.5 shadow-lg transition-all"
         >
           {toast.variant === "success" && (
             <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />

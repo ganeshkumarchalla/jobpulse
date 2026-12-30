@@ -46,7 +46,7 @@ export function JobPulseLogo({
         <circle cx="25.5" cy="16.5" r="1.75" fill="#34D399" />
       </svg>
       {showWordmark && (
-        <span className="font-semibold text-sm tracking-[-0.02em] text-[#09090B] truncate">
+        <span className="font-semibold text-sm tracking-[-0.02em] text-[#09090B] dark:text-white truncate">
           JobPulse
         </span>
       )}

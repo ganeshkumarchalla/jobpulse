@@ -16,7 +16,7 @@ export default function AppDashboardLayout({
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen flex bg-[#FAFAFA] text-[#09090B]">
+    <div className="min-h-screen flex bg-[var(--bg)] text-[var(--text-primary)]">
       <Sidebar
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((c) => !c)}
@@ -34,7 +34,7 @@ export default function AppDashboardLayout({
       {/* Mobile bottom navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-zinc-200/80 backdrop-blur-md bg-white/90 px-2 py-1.5 flex items-center justify-around"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-zinc-200/80 dark:border-white/[0.08] apple-glass px-2 py-1.5 flex items-center justify-around"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
