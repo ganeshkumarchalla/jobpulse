@@ -72,7 +72,7 @@ export function SessionHealthBanner() {
           </div>
           <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
             <span className="text-[11px] text-[#71717A] dark:text-zinc-400 mr-1 flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0A66C2] dark:text-[#60A5FA]" />
               Scopes:
             </span>
             {session.scopes.map((scope) => (
@@ -97,7 +97,7 @@ export function SessionHealthBanner() {
           </div>
           <div className="h-2 w-full rounded-full bg-zinc-100 dark:bg-white/10 overflow-hidden">
             <div
-              className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+              className="h-full rounded-full bg-[#0A66C2] dark:bg-[#3B82F6] transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>

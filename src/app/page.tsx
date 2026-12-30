@@ -53,10 +53,6 @@ export default function LandingPage() {
             className="stagger-in lg:col-span-6 space-y-6 pt-2"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-white/[0.06] border border-zinc-200/90 dark:border-white/10 shadow-xs text-xs font-medium text-[#52525B] dark:text-zinc-300">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
               <span>60-Day Persistent LinkedIn Session • Zero Manual Posting</span>
             </div>
 
@@ -90,17 +86,17 @@ export default function LandingPage() {
               </Link>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-[#71717A]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-[#71717A] dark:text-zinc-400">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#0A66C2] dark:text-[#60A5FA]" />
                 Official OAuth 2.0 scopes
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#0A66C2] dark:text-[#60A5FA]" />
                 Review-first or Full Autopilot
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#0A66C2] dark:text-[#60A5FA]" />
                 Clean shareable digest link
               </span>
             </div>

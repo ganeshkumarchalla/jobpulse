@@ -61,7 +61,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
             onClick={() => setDemoSessionState("active")}
             className={`apple-press px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
               !isExpired
-                ? "bg-white dark:bg-[#18181B] text-emerald-700 dark:text-emerald-400 shadow-xs border border-zinc-200/70 dark:border-white/10"
+                ? "bg-white dark:bg-[#18181B] text-[#09090B] dark:text-white shadow-xs border border-zinc-200/70 dark:border-white/10"
                 : "text-[#71717A] dark:text-zinc-400 hover:text-[#09090B] dark:hover:text-white"
             }`}
           >

@@ -111,7 +111,7 @@ export default function SettingsPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2 text-xs text-[#52525B] dark:text-zinc-400">
-              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <ShieldCheck className="h-4 w-4 text-[#0A66C2] dark:text-[#60A5FA] shrink-0" />
               <span>
                 {session.isRealOAuth
                   ? "Connected via real LinkedIn OAuth 2.0 (httpOnly cookie)."

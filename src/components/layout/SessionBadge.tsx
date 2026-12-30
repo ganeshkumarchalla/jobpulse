@@ -34,15 +34,9 @@ export function SessionBadge({ compact = false }: { compact?: boolean }) {
                 </span>
               </>
             ) : (
-              <>
-                <span className="relative flex h-1.5 w-1.5 shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
-                </span>
-                <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 tabular-nums truncate">
-                  Active • {session.daysRemaining}d left
-                </span>
-              </>
+              <span className="text-[11px] font-medium text-[#52525B] dark:text-zinc-400 tabular-nums truncate">
+                Active • {session.daysRemaining}d left
+              </span>
             )}
           </div>
         </div>
