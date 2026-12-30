@@ -1,16 +1,14 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { LINKEDIN_MAX_CHARS } from "@/lib/post-formatter";
+import {
+  getLinkedInSessionFromSupabase,
+  recordPublishLogInSupabase,
+} from "@/lib/supabase-sessions";
 
 interface PublishRequestBody {
   commentary?: string;
-  sessionStatus?: "active" | "expiring-soon" | "expired";
-  personUrn?: string;
-}
-
-interface StoredLinkedInCookie {
-  accessToken: string;
-  personUrn: string;
+  jobsCount?: number;
 }
 
 export async function POST(request: Request) {
@@ -35,75 +33,86 @@ export async function POST(request: Request) {
       );
     }
 
-    // Check for a real LinkedIn OAuth cookie first
     const cookieStore = await cookies();
     const rawCookie = cookieStore.get("jobpulse_li_session")?.value;
-
-    if (rawCookie) {
-      const stored = JSON.parse(rawCookie) as StoredLinkedInCookie;
-      const liRes = await fetch("https://api.linkedin.com/v2/ugcPosts", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${stored.accessToken}`,
-          "Content-Type": "application/json",
-          "X-Restli-Protocol-Version": "2.0.0",
-        },
-        body: JSON.stringify({
-          author: stored.personUrn,
-          lifecycleState: "PUBLISHED",
-          specificContent: {
-            "com.linkedin.ugc.ShareContent": {
-              shareCommentary: {
-                text: commentary,
-              },
-              shareMediaCategory: "NONE",
-            },
-          },
-          visibility: {
-            "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC",
-          },
-        }),
-      });
-
-      if (!liRes.ok) {
-        const errText = await liRes.text();
-        return NextResponse.json(
-          {
-            ok: false,
-            error: `LinkedIn API error (${liRes.status}): ${errText.slice(0, 180)}`,
-          },
-          { status: liRes.status }
-        );
-      }
-
-      const postId = liRes.headers.get("x-restli-id") || `urn:li:share:${Date.now()}`;
-      return NextResponse.json({
-        ok: true,
-        mode: "real-linkedin",
-        shareUrn: postId,
-        linkedInUrl: `https://www.linkedin.com/feed/update/${postId}`,
-        charCount: commentary.length,
-        publishedAt: new Date().toISOString(),
-      });
-    }
-
-    // Fallback: Demo mode simulation
-    if (body.sessionStatus === "expired") {
+    if (!rawCookie) {
       return NextResponse.json(
-        {
-          ok: false,
-          error: "LinkedIn OAuth access token expired (401). Reconnect required.",
-        },
+        { ok: false, error: "Sign in with LinkedIn first." },
         { status: 401 }
       );
     }
 
-    const shareId = Math.floor(729000000 + Math.random() * 999999);
+    const parsed = JSON.parse(rawCookie) as {
+      personUrn?: string;
+      accessToken?: string;
+    };
+
+    let accessToken = parsed.accessToken || "";
+    const personUrn = parsed.personUrn || "";
+
+    if (!accessToken && personUrn) {
+      const dbRow = await getLinkedInSessionFromSupabase(personUrn);
+      accessToken = dbRow?.accessToken || "";
+    }
+
+    if (!accessToken || !personUrn) {
+      return NextResponse.json(
+        { ok: false, error: "LinkedIn session expired. Please reconnect." },
+        { status: 401 }
+      );
+    }
+
+    const liRes = await fetch("https://api.linkedin.com/v2/ugcPosts", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+        "X-Restli-Protocol-Version": "2.0.0",
+      },
+      body: JSON.stringify({
+        author: personUrn,
+        lifecycleState: "PUBLISHED",
+        specificContent: {
+          "com.linkedin.ugc.ShareContent": {
+            shareCommentary: { text: commentary },
+            shareMediaCategory: "NONE",
+          },
+        },
+        visibility: {
+          "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC",
+        },
+      }),
+    });
+
+    if (!liRes.ok) {
+      const errText = await liRes.text();
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `LinkedIn API error (${liRes.status}): ${errText.slice(0, 180)}`,
+        },
+        { status: liRes.status }
+      );
+    }
+
+    const postId =
+      liRes.headers.get("x-restli-id") || `urn:li:share:${Date.now()}`;
+    const linkedInUrl = `https://www.linkedin.com/feed/update/${postId}`;
+
+    await recordPublishLogInSupabase({
+      id: `log_${Date.now()}`,
+      personUrn,
+      status: "Published",
+      jobsCount: body.jobsCount || 5,
+      commentary,
+      linkedInUrl,
+    });
+
     return NextResponse.json({
       ok: true,
-      mode: "demo",
-      shareUrn: `urn:li:share:${shareId}`,
-      linkedInUrl: `https://www.linkedin.com/feed/update/urn:li:share:${shareId}`,
+      mode: "real-linkedin",
+      shareUrn: postId,
+      linkedInUrl,
       charCount: commentary.length,
       publishedAt: new Date().toISOString(),
     });

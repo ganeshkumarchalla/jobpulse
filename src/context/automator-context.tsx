@@ -429,8 +429,7 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           commentary: draftText,
-          sessionStatus: session.status,
-          personUrn: session.personUrn,
+          jobsCount: jobs.filter((j) => j.selectedForPost).length,
         }),
       });
       const data = (await res.json()) as {

@@ -6,6 +6,10 @@ import {
   LINKEDIN_MAX_CHARS,
   selectBestJobsForCharacterLimit,
 } from "@/lib/post-formatter";
+import {
+  listActiveAutopilotSessions,
+  recordPublishLogInSupabase,
+} from "@/lib/supabase-sessions";
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
@@ -25,38 +29,38 @@ export async function GET(request: Request) {
     });
   }
 
-  const bestJobs = selectBestJobsForCharacterLimit(
-    jobs,
-    INITIAL_SCHEDULE_CONFIG,
-    "demo"
-  );
-  const selectedIds = new Set(bestJobs.map((j) => j.id));
-  const preparedJobs = jobs.map((j) => ({
-    ...j,
-    selectedForPost: selectedIds.has(j.id),
-  }));
+  const activeUsers = await listActiveAutopilotSessions();
+  const results: { personUrn: string; status: string; urn?: string }[] = [];
 
-  const commentary = generateLinkedInPost(
-    preparedJobs,
-    INITIAL_SCHEDULE_CONFIG,
-    "demo"
-  );
+  for (const user of activeUsers) {
+    const bestJobs = selectBestJobsForCharacterLimit(
+      jobs,
+      INITIAL_SCHEDULE_CONFIG,
+      user.username
+    );
+    const selectedIds = new Set(bestJobs.map((j) => j.id));
+    const preparedJobs = jobs.map((j) => ({
+      ...j,
+      selectedForPost: selectedIds.has(j.id),
+    }));
 
-  // If a persistent system LinkedIn token is configured in env, publish automatically
-  const systemToken = process.env.LINKEDIN_SYSTEM_ACCESS_TOKEN;
-  const systemUrn = process.env.LINKEDIN_SYSTEM_PERSON_URN;
-  let publishedUrn: string | null = null;
+    const commentary = generateLinkedInPost(
+      preparedJobs,
+      INITIAL_SCHEDULE_CONFIG,
+      user.username
+    );
 
-  if (systemToken && systemUrn && commentary.length <= LINKEDIN_MAX_CHARS) {
+    if (commentary.length > LINKEDIN_MAX_CHARS) continue;
+
     const liRes = await fetch("https://api.linkedin.com/v2/ugcPosts", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${systemToken}`,
+        Authorization: `Bearer ${user.accessToken}`,
         "Content-Type": "application/json",
         "X-Restli-Protocol-Version": "2.0.0",
       },
       body: JSON.stringify({
-        author: systemUrn,
+        author: user.person_urn,
         lifecycleState: "PUBLISHED",
         specificContent: {
           "com.linkedin.ugc.ShareContent": {
@@ -71,7 +75,23 @@ export async function GET(request: Request) {
     });
 
     if (liRes.ok) {
-      publishedUrn = liRes.headers.get("x-restli-id");
+      const postId =
+        liRes.headers.get("x-restli-id") || `urn:li:share:${Date.now()}`;
+      const linkedInUrl = `https://www.linkedin.com/feed/update/${postId}`;
+      await recordPublishLogInSupabase({
+        id: `log_${Date.now()}_${user.username}`,
+        personUrn: user.person_urn,
+        status: "Published",
+        jobsCount: bestJobs.length,
+        commentary,
+        linkedInUrl,
+      });
+      results.push({ personUrn: user.person_urn, status: "published", urn: postId });
+    } else {
+      results.push({
+        personUrn: user.person_urn,
+        status: `failed_${liRes.status}`,
+      });
     }
   }
 
@@ -79,11 +99,8 @@ export async function GET(request: Request) {
     ok: true,
     job: "daily-post",
     schedule: "30 2 * * * (8:00 AM IST)",
-    includedRoles: bestJobs.length,
-    charCount: commentary.length,
-    withinLimit: commentary.length <= LINKEDIN_MAX_CHARS,
-    publishedToLinkedIn: Boolean(publishedUrn),
-    publishedUrn,
+    usersProcessed: activeUsers.length,
+    results,
     executedAt: new Date().toISOString(),
   });
 }

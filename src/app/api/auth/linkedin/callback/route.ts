@@ -1,17 +1,15 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { upsertLinkedInSession } from "@/lib/supabase-sessions";
 
 interface LinkedInTokenResponse {
   access_token: string;
   expires_in: number;
-  scope?: string;
 }
 
 interface LinkedInUserInfo {
   sub: string;
   name?: string;
-  given_name?: string;
-  family_name?: string;
   picture?: string;
   email?: string;
 }
@@ -72,9 +70,7 @@ export async function GET(request: Request) {
     const tokenData = (await tokenRes.json()) as LinkedInTokenResponse;
 
     const profileRes = await fetch("https://api.linkedin.com/v2/userinfo", {
-      headers: {
-        Authorization: `Bearer ${tokenData.access_token}`,
-      },
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
     });
 
     if (!profileRes.ok) {
@@ -88,21 +84,41 @@ export async function GET(request: Request) {
     const expiresAt = new Date(
       Date.now() + expiresInSeconds * 1000
     ).toISOString();
+    const personUrn = `urn:li:person:${profile.sub}`;
+    const displayName = profile.name || "LinkedIn Member";
+    const username =
+      displayName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "member";
 
-    const sessionPayload = {
-      isRealOAuth: true,
+    // Store encrypted 60-day OAuth token securely in Supabase
+    const savedInSupabase = await upsertLinkedInSession({
+      personUrn,
+      username,
+      name: displayName,
+      email: profile.email,
+      avatarUrl: profile.picture,
       accessToken: tokenData.access_token,
-      sub: profile.sub,
-      personUrn: `urn:li:person:${profile.sub}`,
-      name: profile.name || "LinkedIn Member",
-      email: profile.email || "",
-      avatarUrl: profile.picture || "",
-      connectedAt: new Date().toISOString(),
       expiresAt,
-      expiresInSeconds,
-    };
+    });
 
-    cookieStore.set("jobpulse_li_session", JSON.stringify(sessionPayload), {
+    // Store lightweight session pointer (plus fallback token only if Supabase isn't configured yet)
+    const cookiePayload = savedInSupabase
+      ? { personUrn, storedInSupabase: true }
+      : {
+          isRealOAuth: true,
+          accessToken: tokenData.access_token,
+          sub: profile.sub,
+          personUrn,
+          name: displayName,
+          email: profile.email || "",
+          avatarUrl: profile.picture || "",
+          connectedAt: new Date().toISOString(),
+          expiresAt,
+        };
+
+    cookieStore.set("jobpulse_li_session", JSON.stringify(cookiePayload), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
