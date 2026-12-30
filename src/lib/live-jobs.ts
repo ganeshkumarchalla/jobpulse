@@ -34,11 +34,17 @@ const GREENHOUSE_BOARDS = [
   { slug: "databricks", company: "Databricks", logo: "DB" },
   { slug: "anthropic", company: "Anthropic", logo: "AN" },
   { slug: "cloudflare", company: "Cloudflare", logo: "CF" },
+  { slug: "razorpay", company: "Razorpay", logo: "RZ" },
+  { slug: "groww", company: "Groww", logo: "GW" },
+  { slug: "browserstack", company: "BrowserStack", logo: "BS" },
+  { slug: "swiggy", company: "Swiggy", logo: "SW" },
 ];
 
 const LEVER_BOARDS = [
   { slug: "postman", company: "Postman", logo: "PM" },
   { slug: "atlassian", company: "Atlassian", logo: "AT" },
+  { slug: "meesho", company: "Meesho", logo: "MS" },
+  { slug: "cred", company: "CRED", logo: "CR" },
 ];
 
 const ASHBY_BOARDS = [
@@ -108,23 +114,35 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
         .toLowerCase()
         .includes(query);
     });
-    matching.slice(0, 2).forEach((item) => {
+    matching.slice(0, 3).forEach((item) => {
       const loc = item.location?.name || "Global / Remote";
       const isRemote = loc.toLowerCase().includes("remote");
+      const isIndia =
+        loc.toLowerCase().includes("india") ||
+        loc.toLowerCase().includes("bengaluru") ||
+        loc.toLowerCase().includes("bangalore") ||
+        loc.toLowerCase().includes("hyderabad") ||
+        loc.toLowerCase().includes("mumbai") ||
+        loc.toLowerCase().includes("pune") ||
+        loc.toLowerCase().includes("delhi");
       const posted = item.updated_at?.split("T")[0] || "2026-12-30";
       results.push({
         id: `gh_${b.slug}_${item.id}`,
         title: item.title,
         company: b.company,
         companyLogoText: b.logo,
-        platform: "Direct ATS",
+        platform: item.title.toLowerCase().includes("intern")
+          ? "Internshala"
+          : isIndia
+            ? "Naukri"
+            : "Direct ATS",
         location: loc,
         workMode: isRemote ? "Remote" : "Hybrid",
         compensation: "Official Career Page",
         experienceLevel: item.title.toLowerCase().includes("intern")
           ? "Internship"
           : "Associate 1-3 yrs",
-        skills: ["Official ATS", "Greenhouse"],
+        skills: [isIndia ? "India" : "Global", "Official ATS"],
         applyBy: posted,
         applyByLabel: `Updated ${formatShortDate(posted)}`,
         closingWithin48h: false,
