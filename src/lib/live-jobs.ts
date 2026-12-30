@@ -75,7 +75,33 @@ interface MuseJob {
   refs: { landing_page: string };
 }
 
-// Indian startups & mid-size tech companies + India-eligible global ATS boards
+interface HimalayasJob {
+  guid: string;
+  title: string;
+  companyName: string;
+  locationRestrictions?: string[];
+  minSalary?: number;
+  maxSalary?: number;
+  currency?: string;
+  applicationLink: string;
+  pubDate?: number;
+  categories?: string[];
+}
+
+interface RemoteOkJob {
+  id: string;
+  position: string;
+  company: string;
+  location?: string;
+  salary_min?: number;
+  salary_max?: number;
+  tags?: string[];
+  url: string;
+  apply_url?: string;
+  date?: string;
+}
+
+// Indian startups & global tech companies (official ATS boards)
 const GREENHOUSE_BOARDS = [
   { slug: "razorpay", company: "Razorpay", logo: "RZ" },
   { slug: "groww", company: "Groww", logo: "GW" },
@@ -94,6 +120,13 @@ const GREENHOUSE_BOARDS = [
   { slug: "urbancompany", company: "Urban Company", logo: "UC" },
   { slug: "airbyte", company: "Airbyte", logo: "AB" },
   { slug: "cloudflare", company: "Cloudflare", logo: "CF" },
+  { slug: "stripe", company: "Stripe", logo: "ST" },
+  { slug: "figma", company: "Figma", logo: "FG" },
+  { slug: "databricks", company: "Databricks", logo: "DB" },
+  { slug: "anthropic", company: "Anthropic", logo: "AN" },
+  { slug: "coinbase", company: "Coinbase", logo: "CB" },
+  { slug: "discord", company: "Discord", logo: "DC" },
+  { slug: "reddit", company: "Reddit", logo: "RD" },
 ];
 
 const LEVER_BOARDS = [
@@ -787,6 +820,109 @@ export async function fetchLiveOfficialAtsJobs(
     }
   })();
 
+  // 11. Himalayas Global Tech Jobs (paginated)
+  const himalayasPromise = (async () => {
+    const offset = (page - 1) * 30;
+    const data = await fetchJsonWithTimeout<{ jobs?: HimalayasJob[] }>(
+      `https://himalayas.app/jobs/api?limit=30&offset=${offset}`
+    );
+    if (!data?.jobs?.length) return;
+    rawScannedCount += data.jobs.length;
+    data.jobs.forEach((j) => companySet.add(j.companyName));
+    data.jobs
+      .filter((j) => {
+        if (!isTechOrInternRole(j.title)) return false;
+        if (query && !`${j.title} ${j.companyName}`.toLowerCase().includes(query)) {
+          return false;
+        }
+        return true;
+      })
+      .slice(0, 15)
+      .forEach((item) => {
+        const loc =
+          item.locationRestrictions && item.locationRestrictions.length > 0
+            ? item.locationRestrictions.join(", ")
+            : "Worldwide Remote";
+        const comp =
+          item.minSalary && item.maxSalary
+            ? `${item.currency || "$"}${item.minSalary.toLocaleString()}–${item.maxSalary.toLocaleString()}/yr`
+            : "₹50k+/mo tier (Global)";
+        const posted = item.pubDate
+          ? new Date(item.pubDate * 1000).toISOString().split("T")[0]
+          : new Date().toISOString().split("T")[0];
+        results.push({
+          id: `him_${Buffer.from(item.guid || item.applicationLink).toString("base64").slice(0, 14)}`,
+          title: item.title,
+          company: item.companyName,
+          companyLogoText: item.companyName.slice(0, 2).toUpperCase(),
+          platform: "Direct ATS",
+          location: loc,
+          workMode: "Remote",
+          compensation: comp,
+          experienceLevel: item.title.toLowerCase().includes("intern")
+            ? "Internship"
+            : "Associate 1-3 yrs",
+          skills: item.categories?.slice(0, 3) || ["Global", "Remote"],
+          applyBy: posted,
+          applyByLabel: `Posted ${formatShortDate(posted)}`,
+          closingWithin48h: false,
+          applyUrl: item.applicationLink,
+          selectedForPost: false,
+          fetchedAt: new Date().toISOString(),
+        });
+      });
+  })();
+
+  // 12. RemoteOK Global Companies
+  const remoteOkPromise = (async () => {
+    const data = await fetchJsonWithTimeout<RemoteOkJob[]>(
+      "https://remoteok.com/api"
+    );
+    if (!Array.isArray(data) || data.length < 2) return;
+    const listings = data.slice(1);
+    rawScannedCount += listings.length;
+    listings.forEach((j) => {
+      if (j.company) companySet.add(j.company);
+    });
+    listings
+      .filter((j) => {
+        if (!j.position || !j.company) return false;
+        if (!isTechOrInternRole(j.position)) return false;
+        if (query && !`${j.position} ${j.company}`.toLowerCase().includes(query)) {
+          return false;
+        }
+        return true;
+      })
+      .slice(0, 15)
+      .forEach((item) => {
+        const comp =
+          item.salary_min && item.salary_max
+            ? `$${item.salary_min.toLocaleString()}–$${item.salary_max.toLocaleString()}/yr`
+            : "₹50k+/mo tier (Global)";
+        const posted = item.date?.split("T")[0] || new Date().toISOString().split("T")[0];
+        results.push({
+          id: `rok_${item.id}`,
+          title: item.position,
+          company: item.company,
+          companyLogoText: item.company.slice(0, 2).toUpperCase(),
+          platform: "LinkedIn",
+          location: item.location || "Worldwide Remote",
+          workMode: "Remote",
+          compensation: comp,
+          experienceLevel: item.position.toLowerCase().includes("intern")
+            ? "Internship"
+            : "Associate 1-3 yrs",
+          skills: item.tags?.slice(0, 3) || ["Global", "Remote"],
+          applyBy: posted,
+          applyByLabel: `Posted ${formatShortDate(posted)}`,
+          closingWithin48h: false,
+          applyUrl: item.apply_url || item.url,
+          selectedForPost: false,
+          fetchedAt: new Date().toISOString(),
+        });
+      });
+  })();
+
   await Promise.allSettled([
     ...ghPromises,
     ...leverPromises,
@@ -798,6 +934,8 @@ export async function fetchLiveOfficialAtsJobs(
     linkedInPromise,
     internshalaPromise,
     naukriPromise,
+    himalayasPromise,
+    remoteOkPromise,
   ]);
 
   // Dedupe & rank: prioritize India-located & India-eligible startups first
