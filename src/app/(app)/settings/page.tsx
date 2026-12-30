@@ -1,46 +1,36 @@
 "use client";
 
 import * as React from "react";
-import { ShieldCheck, Bell, Check, Unplug } from "lucide-react";
+import { ShieldCheck, Unplug } from "lucide-react";
 import { useAutomator } from "@/context/automator-context";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Switch } from "@/components/ui/Switch";
 import { LinkedInIcon } from "@/components/ui/LinkedInIcon";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { AlertSettings } from "@/types/automator";
 
 export default function SettingsPage() {
   const {
     session,
     oauthConfigured,
-    alertSettings,
     reconnectLinkedIn,
     revokeSession,
-    updateAlertSettings,
   } = useAutomator();
-  const [alertsDraft, setAlertsDraft] =
-    React.useState<AlertSettings>(alertSettings);
-
-  React.useEffect(() => {
-    setAlertsDraft(alertSettings);
-  }, [alertSettings]);
 
   const isExpired = session.status === "expired";
 
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="stagger-in" style={{ "--stagger": 0 } as React.CSSProperties}>
-        <h2 className="text-lg font-semibold text-[#09090B] dark:text-white tracking-tight">
+        <h2 className="text-lg font-semibold text-[#09090B] dark:text-[#eef4ff] tracking-tight">
           Session &amp; Settings
         </h2>
-        <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-0.5">
-          Manage your 60-day LinkedIn OAuth connection and expiry or failure alerts.
+        <p className="text-xs text-[#71717A] dark:text-[#a8bbe0] mt-0.5">
+          Manage your 60-day LinkedIn OAuth connection.
         </p>
       </div>
 
-      {/* 1. LinkedIn OAuth Connection Card */}
+      {/* LinkedIn OAuth Connection Card */}
       <Card staggerIndex={1}>
         <CardHeader>
           <div className="flex items-center gap-3">
@@ -50,7 +40,7 @@ export default function SettingsPage() {
               size="md"
             />
             <div>
-              <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
+              <h3 className="text-sm font-semibold text-[#09090B] dark:text-[#eef4ff]">
                 {session.name}
               </h3>
               <p className="text-xs text-[#71717A] dark:text-[#a8bbe0]">
@@ -100,8 +90,8 @@ export default function SettingsPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex items-center gap-2 text-xs text-[#52525B] dark:text-zinc-400">
-              <ShieldCheck className="h-4 w-4 text-[#0A66C2] dark:text-[#60A5FA] shrink-0" />
+            <div className="flex items-center gap-2 text-xs text-[#52525B] dark:text-[#a8bbe0]">
+              <ShieldCheck className="h-4 w-4 text-[#0A66C2] dark:text-[#8ed5ff] shrink-0" />
               <span>
                 {session.isRealOAuth
                   ? "Connected via real LinkedIn OAuth 2.0 (httpOnly cookie)."
@@ -147,9 +137,8 @@ export default function SettingsPage() {
                   className="underline font-medium"
                 >
                   LinkedIn Developer Portal
-                </a>{" "}
-                with products <strong>Share on LinkedIn</strong> and{" "}
-                <strong>Sign In with LinkedIn using OpenID Connect</strong> enabled:
+                </a>
+                :
               </p>
               <div className="rounded-lg bg-white/90 dark:bg-[#09090B]/70 border border-amber-200/80 dark:border-amber-500/20 p-2.5 font-mono text-[11px] text-[#09090B] dark:text-zinc-200 space-y-1">
                 <div>LINKEDIN_CLIENT_ID=your_client_id</div>
@@ -161,113 +150,6 @@ export default function SettingsPage() {
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
-
-      {/* 2. Session & Failure Alerts Card */}
-      <Card staggerIndex={2}>
-        <CardHeader>
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-zinc-100 dark:bg-white/[0.06] text-[#09090B] dark:text-white flex items-center justify-center">
-              <Bell className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
-                Session &amp; Failure Alerts
-              </h3>
-              <p className="text-xs text-[#71717A] dark:text-zinc-400">
-                Get notified 5 days before your 60-day LinkedIn session expires or if a scheduled post fails.
-              </p>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-5">
-          {/* Email Notifications */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold text-[#09090B] dark:text-white">
-                  Email Notifications
-                </p>
-                <p className="text-[11px] text-[#71717A] dark:text-zinc-400">
-                  Receive expiry warnings and daily failure summaries via email.
-                </p>
-              </div>
-              <Switch
-                size="sm"
-                checked={alertsDraft.emailEnabled}
-                ariaLabel="Toggle email notifications"
-                onCheckedChange={(emailEnabled) =>
-                  setAlertsDraft((prev) => ({ ...prev, emailEnabled }))
-                }
-              />
-            </div>
-
-            {alertsDraft.emailEnabled && (
-              <input
-                type="email"
-                value={alertsDraft.emailAddress}
-                onChange={(e) =>
-                  setAlertsDraft((prev) => ({
-                    ...prev,
-                    emailAddress: e.target.value,
-                  }))
-                }
-                aria-label="Notification email address"
-                className="w-full sm:max-w-md h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#09090B]/60 text-xs sm:text-sm text-[#09090B] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
-              />
-            )}
-          </div>
-
-          {/* Telegram Bot Notifications */}
-          <div className="space-y-2.5 pt-4 border-t border-zinc-100 dark:border-white/[0.07]">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold text-[#09090B] dark:text-white">
-                  Telegram Bot Alerts
-                </p>
-                <p className="text-[11px] text-[#71717A] dark:text-zinc-400">
-                  Instant ping when your LinkedIn token needs renewal or a post is queued for review.
-                </p>
-              </div>
-              <Switch
-                size="sm"
-                checked={alertsDraft.telegramEnabled}
-                ariaLabel="Toggle Telegram bot alerts"
-                onCheckedChange={(telegramEnabled) =>
-                  setAlertsDraft((prev) => ({ ...prev, telegramEnabled }))
-                }
-              />
-            </div>
-
-            {alertsDraft.telegramEnabled && (
-              <input
-                type="text"
-                value={alertsDraft.telegramChatId}
-                onChange={(e) =>
-                  setAlertsDraft((prev) => ({
-                    ...prev,
-                    telegramChatId: e.target.value,
-                  }))
-                }
-                aria-label="Telegram Chat ID"
-                placeholder="Telegram Chat ID or @handle"
-                className="w-full sm:max-w-md h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#09090B]/60 text-xs sm:text-sm font-mono text-[#09090B] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
-              />
-            )}
-          </div>
-
-          <div className="pt-2 flex justify-end border-t border-zinc-100 dark:border-white/[0.07]">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => updateAlertSettings(alertsDraft)}
-            >
-              <Check className="h-3.5 w-3.5" />
-              <span>Save Alert Settings</span>
-            </Button>
-          </div>
         </CardContent>
       </Card>
     </div>
