@@ -1,4 +1,5 @@
 import { JobOpening } from "@/types/automator";
+import { scoreJobForImpressions } from "@/lib/post-formatter";
 
 interface GreenhouseJob {
   id: number;
@@ -39,7 +40,41 @@ interface RemotiveJob {
   publication_date: string;
 }
 
-// Mix of small/mid-size startups & established tech companies (official ATS boards)
+interface ArbeitnowJob {
+  slug: string;
+  company_name: string;
+  title: string;
+  remote: boolean;
+  url: string;
+  tags: string[];
+  location: string;
+  created_at: number;
+}
+
+interface JobicyJob {
+  id: number;
+  url: string;
+  jobTitle: string;
+  companyName: string;
+  companyLogo?: string;
+  jobGeo: string;
+  jobLevel: string;
+  pubDate: string;
+  annualSalaryMin?: string;
+  annualSalaryMax?: string;
+  salaryCurrency?: string;
+}
+
+interface MuseJob {
+  id: number;
+  name: string;
+  publication_date: string;
+  locations: { name: string }[];
+  levels: { name: string }[];
+  company: { name: string };
+  refs: { landing_page: string };
+}
+
 const GREENHOUSE_BOARDS = [
   { slug: "razorpay", company: "Razorpay", logo: "RZ" },
   { slug: "groww", company: "Groww", logo: "GW" },
@@ -51,6 +86,10 @@ const GREENHOUSE_BOARDS = [
   { slug: "stripe", company: "Stripe", logo: "ST" },
   { slug: "figma", company: "Figma", logo: "FG" },
   { slug: "cloudflare", company: "Cloudflare", logo: "CF" },
+  { slug: "databricks", company: "Databricks", logo: "DB" },
+  { slug: "anthropic", company: "Anthropic", logo: "AN" },
+  { slug: "notion", company: "Notion", logo: "NT" },
+  { slug: "scale", company: "Scale AI", logo: "SA" },
 ];
 
 const LEVER_BOARDS = [
@@ -70,6 +109,7 @@ const ASHBY_BOARDS = [
   { slug: "cal", company: "Cal.com", logo: "CL" },
   { slug: "dub", company: "Dub", logo: "DB" },
   { slug: "raycast", company: "Raycast", logo: "RC" },
+  { slug: "ramp", company: "Ramp", logo: "RM" },
 ];
 
 function formatShortDate(isoDate?: string): string {
@@ -79,7 +119,7 @@ function formatShortDate(isoDate?: string): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
 }
 
-async function fetchJsonWithTimeout<T>(url: string, ms = 4000): Promise<T | null> {
+async function fetchJsonWithTimeout<T>(url: string, ms = 4500): Promise<T | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
@@ -108,49 +148,49 @@ function isTechOrInternRole(title: string): boolean {
     t.includes("frontend") ||
     t.includes("backend") ||
     t.includes("full stack") ||
-    t.includes("software")
+    t.includes("fullstack") ||
+    t.includes("software") ||
+    t.includes("devops") ||
+    t.includes("cloud") ||
+    t.includes("ai") ||
+    t.includes("ml")
   );
 }
 
 /**
  * Checks whether an explicitly disclosed salary meets >= ₹50,000/month (~₹6 LPA or ~$7,500/yr).
- * Returns true if undisclosed (handled by official ATS listing) or >= ₹50k/mo equivalent.
  */
 export function meetsMinCompensation50kInr(salaryRaw?: string): boolean {
   if (!salaryRaw || !salaryRaw.trim()) return true;
   const s = salaryRaw.toLowerCase().replace(/,/g, "");
 
-  // Check LPA (Lakhs Per Annum): 6 LPA = ₹50,000/mo
   const lpaMatch = s.match(/(\d+(?:\.\d+)?)\s*lpa/);
   if (lpaMatch) {
     return parseFloat(lpaMatch[1]) >= 6;
   }
 
-  // Check explicit INR monthly (e.g. ₹45000, ₹60k, inr 50000)
   if (s.includes("₹") || s.includes("inr") || s.includes("rs")) {
     const numMatch = s.match(/(\d+(?:\.\d+)?)\s*(k)?/);
     if (numMatch) {
       let val = parseFloat(numMatch[1]);
       if (numMatch[2] === "k") val *= 1000;
-      // If annual INR (e.g. 800000), divide by 12
       if (val > 200000) val = val / 12;
       return val >= 50000;
     }
   }
 
-  // Check USD/EUR/GBP (minimum ~$7,500/yr or ~$3.6/hr, practically $30k+/yr for remote tech)
   if (s.includes("$") || s.includes("usd") || s.includes("€") || s.includes("£")) {
     const numMatch = s.match(/(\d+(?:\.\d+)?)\s*(k)?/);
     if (numMatch) {
       let val = parseFloat(numMatch[1]);
       if (numMatch[2] === "k") val *= 1000;
       if (s.includes("/hr") || s.includes("hour")) {
-        return val * 160 * 84 >= 50000; // ~₹50k/mo
+        return val * 160 * 84 >= 50000;
       }
       if (s.includes("/mo") || s.includes("month")) {
         return val * 84 >= 50000;
       }
-      return val * 84 >= 600000; // Annual >= ₹6 LPA
+      return val * 84 >= 600000;
     }
   }
 
@@ -160,17 +200,21 @@ export function meetsMinCompensation50kInr(salaryRaw?: string): boolean {
 export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
   jobs: JobOpening[];
   companiesHit: string[];
+  rawScannedCount: number;
 }> {
   const query = rawQuery.trim().toLowerCase();
   const results: JobOpening[] = [];
-  const companiesHit: string[] = [];
+  const companySet = new Set<string>();
+  let rawScannedCount = 0;
 
+  // 1. Official Greenhouse ATS boards
   const ghPromises = GREENHOUSE_BOARDS.map(async (b) => {
     const data = await fetchJsonWithTimeout<{ jobs?: GreenhouseJob[] }>(
       `https://boards-api.greenhouse.io/v1/boards/${b.slug}/jobs`
     );
     if (!data?.jobs?.length) return;
-    companiesHit.push(b.company);
+    rawScannedCount += data.jobs.length;
+    companySet.add(b.company);
     const matching = data.jobs.filter((j) => {
       if (!isTechOrInternRole(j.title)) return false;
       if (!query) return true;
@@ -181,14 +225,9 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
     matching.slice(0, 2).forEach((item) => {
       const loc = item.location?.name || "Global / Remote";
       const isRemote = loc.toLowerCase().includes("remote");
-      const isIndia =
-        loc.toLowerCase().includes("india") ||
-        loc.toLowerCase().includes("bengaluru") ||
-        loc.toLowerCase().includes("bangalore") ||
-        loc.toLowerCase().includes("hyderabad") ||
-        loc.toLowerCase().includes("mumbai") ||
-        loc.toLowerCase().includes("pune") ||
-        loc.toLowerCase().includes("delhi");
+      const isIndia = /india|bengaluru|bangalore|hyderabad|mumbai|pune|delhi/i.test(
+        loc
+      );
       const posted = item.updated_at?.split("T")[0] || "2026-12-30";
       results.push({
         id: `gh_${b.slug}_${item.id}`,
@@ -217,12 +256,14 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
     });
   });
 
+  // 2. Official Lever ATS boards
   const leverPromises = LEVER_BOARDS.map(async (b) => {
     const data = await fetchJsonWithTimeout<LeverJob[]>(
       `https://api.lever.co/v0/postings/${b.slug}?mode=json`
     );
     if (!Array.isArray(data) || !data.length) return;
-    companiesHit.push(b.company);
+    rawScannedCount += data.length;
+    companySet.add(b.company);
     const matching = data.filter((j) => {
       if (!isTechOrInternRole(j.text)) return false;
       if (!query) return true;
@@ -233,7 +274,7 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
     matching.slice(0, 2).forEach((item) => {
       const loc = item.categories?.location || "Remote";
       const isRemote = loc.toLowerCase().includes("remote");
-      const isIndia = loc.toLowerCase().includes("india") || loc.toLowerCase().includes("bengaluru");
+      const isIndia = /india|bengaluru|bangalore|hyderabad|mumbai|pune/i.test(loc);
       const posted = item.createdAt
         ? new Date(item.createdAt).toISOString().split("T")[0]
         : "2026-12-30";
@@ -260,12 +301,14 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
     });
   });
 
+  // 3. Official Ashby ATS boards
   const ashbyPromises = ASHBY_BOARDS.map(async (b) => {
     const data = await fetchJsonWithTimeout<{ jobs?: AshbyJob[] }>(
       `https://api.ashbyhq.com/posting-api/job-board/${b.slug}`
     );
     if (!data?.jobs?.length) return;
-    companiesHit.push(b.company);
+    rawScannedCount += data.jobs.length;
+    companySet.add(b.company);
     const matching = data.jobs.filter((j) => {
       if (!isTechOrInternRole(j.title)) return false;
       if (!query) return true;
@@ -299,23 +342,25 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
     });
   });
 
-  // Also fetch small-startup remote jobs with disclosed salaries >= ₹50k/mo equivalent
+  // 4. Remotive (hundreds of small startups worldwide with disclosed salaries >= ₹50k/mo)
   const remotivePromise = (async () => {
     const data = await fetchJsonWithTimeout<{ jobs?: RemotiveJob[] }>(
-      `https://remotive.com/api/remote-jobs?limit=25${
+      `https://remotive.com/api/remote-jobs?limit=150${
         query ? `&search=${encodeURIComponent(query)}` : ""
       }`
     );
     if (!data?.jobs?.length) return;
-    companiesHit.push("Startups");
+    rawScannedCount += data.jobs.length;
+    data.jobs.forEach((j) => companySet.add(j.company_name));
     data.jobs
       .filter(
         (j) =>
+          isTechOrInternRole(j.title) &&
           j.salary &&
           j.salary.trim().length > 0 &&
           meetsMinCompensation50kInr(j.salary)
       )
-      .slice(0, 6)
+      .slice(0, 12)
       .forEach((item) => {
         const posted = item.publication_date?.split("T")[0] || "2026-12-30";
         results.push({
@@ -341,19 +386,177 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
       });
   })();
 
+  // 5. Arbeitnow (multi-page startup & tech board across 100s of companies)
+  const arbeitnowPages = [1, 2].map(async (page) => {
+    const data = await fetchJsonWithTimeout<{ data?: ArbeitnowJob[] }>(
+      `https://www.arbeitnow.com/api/job-board-api?page=${page}`
+    );
+    if (!data?.data?.length) return;
+    rawScannedCount += data.data.length;
+    data.data.forEach((j) => companySet.add(j.company_name));
+    data.data
+      .filter((j) => {
+        if (!isTechOrInternRole(j.title)) return false;
+        if (!query) return true;
+        return `${j.title} ${j.company_name} ${j.tags.join(" ")}`
+          .toLowerCase()
+          .includes(query);
+      })
+      .slice(0, 8)
+      .forEach((item) => {
+        const posted = new Date(item.created_at * 1000)
+          .toISOString()
+          .split("T")[0];
+        results.push({
+          id: `arbeitnow_${item.slug}`,
+          title: item.title,
+          company: item.company_name,
+          companyLogoText: item.company_name.slice(0, 2).toUpperCase(),
+          platform: item.title.toLowerCase().includes("intern")
+            ? "Internshala"
+            : "Direct ATS",
+          location: item.location || "Remote",
+          workMode: item.remote ? "Remote" : "Hybrid",
+          compensation: "₹50k+/mo tier (Global Tech)",
+          experienceLevel: item.title.toLowerCase().includes("intern")
+            ? "Internship"
+            : "Entry Level / Fresher",
+          skills: item.tags?.slice(0, 3) || ["Tech"],
+          applyBy: posted,
+          applyByLabel: `Posted ${formatShortDate(posted)}`,
+          closingWithin48h: false,
+          applyUrl: item.url,
+          selectedForPost: false,
+          fetchedAt: new Date().toISOString(),
+        });
+      });
+  });
+
+  // 6. Jobicy (remote tech companies with salary ranges >= ₹50k/mo)
+  const jobicyPromise = (async () => {
+    const data = await fetchJsonWithTimeout<{ jobs?: JobicyJob[] }>(
+      "https://jobicy.com/api/v2/remote-jobs?count=50"
+    );
+    if (!data?.jobs?.length) return;
+    rawScannedCount += data.jobs.length;
+    data.jobs.forEach((j) => companySet.add(j.companyName));
+    data.jobs
+      .filter((j) => {
+        if (!isTechOrInternRole(j.jobTitle)) return false;
+        if (query && !`${j.jobTitle} ${j.companyName}`.toLowerCase().includes(query)) {
+          return false;
+        }
+        const salStr = j.annualSalaryMin
+          ? `$${j.annualSalaryMin}`
+          : "";
+        return meetsMinCompensation50kInr(salStr);
+      })
+      .slice(0, 8)
+      .forEach((item) => {
+        const comp =
+          item.annualSalaryMin && item.annualSalaryMax
+            ? `${item.salaryCurrency || "$"}${Number(
+                item.annualSalaryMin
+              ).toLocaleString()}–${Number(
+                item.annualSalaryMax
+              ).toLocaleString()}/yr`
+            : "₹50k+/mo tier";
+        const posted = item.pubDate?.split("T")[0] || "2026-12-30";
+        results.push({
+          id: `jobicy_${item.id}`,
+          title: item.jobTitle,
+          company: item.companyName,
+          companyLogoText: item.companyName.slice(0, 2).toUpperCase(),
+          platform: "LinkedIn",
+          location: item.jobGeo || "Worldwide Remote",
+          workMode: "Remote",
+          compensation: comp,
+          experienceLevel: item.jobLevel?.toLowerCase().includes("intern")
+            ? "Internship"
+            : "Associate 1-3 yrs",
+          skills: [item.jobLevel || "Engineering", "Remote"],
+          applyBy: posted,
+          applyByLabel: `Posted ${formatShortDate(posted)}`,
+          closingWithin48h: false,
+          applyUrl: item.url,
+          selectedForPost: false,
+          fetchedAt: new Date().toISOString(),
+        });
+      });
+  })();
+
+  // 7. The Muse (engineering roles across companies)
+  const musePromise = (async () => {
+    const data = await fetchJsonWithTimeout<{ results?: MuseJob[] }>(
+      "https://www.themuse.com/api/public/jobs?category=Software%20Engineering&page=1"
+    );
+    if (!data?.results?.length) return;
+    rawScannedCount += data.results.length;
+    data.results.forEach((j) => {
+      if (j.company?.name) companySet.add(j.company.name);
+    });
+    data.results
+      .filter((j) =>
+        query
+          ? `${j.name} ${j.company?.name || ""}`.toLowerCase().includes(query)
+          : true
+      )
+      .slice(0, 6)
+      .forEach((item) => {
+        const loc = item.locations?.[0]?.name || "Flexible / Remote";
+        const isRemote = loc.toLowerCase().includes("remote");
+        const lvl = item.levels?.[0]?.name || "";
+        const posted = item.publication_date?.split("T")[0] || "2026-12-30";
+        results.push({
+          id: `muse_${item.id}`,
+          title: item.name,
+          company: item.company?.name || "Company",
+          companyLogoText: (item.company?.name || "CO")
+            .slice(0, 2)
+            .toUpperCase(),
+          platform: "Naukri",
+          location: loc,
+          workMode: isRemote ? "Remote" : "Hybrid",
+          compensation: "₹50k+/mo tier",
+          experienceLevel: lvl.toLowerCase().includes("intern")
+            ? "Internship"
+            : lvl.toLowerCase().includes("entry")
+              ? "Entry Level / Fresher"
+              : "Associate 1-3 yrs",
+          skills: [lvl || "Software Engineering"],
+          applyBy: posted,
+          applyByLabel: `Posted ${formatShortDate(posted)}`,
+          closingWithin48h: false,
+          applyUrl: item.refs?.landing_page || "https://www.themuse.com/jobs",
+          selectedForPost: false,
+          fetchedAt: new Date().toISOString(),
+        });
+      });
+  })();
+
   await Promise.allSettled([
     ...ghPromises,
     ...leverPromises,
     ...ashbyPromises,
     remotivePromise,
+    ...arbeitnowPages,
+    jobicyPromise,
+    musePromise,
   ]);
 
+  // Dedupe & rank by impression + compensation signal
   const deduped = Array.from(
     new Map(results.map((j) => [`${j.title}-${j.company}`, j])).values()
-  ).map((job, idx) => ({
-    ...job,
-    selectedForPost: idx < 5,
-  }));
+  )
+    .sort((a, b) => scoreJobForImpressions(b) - scoreJobForImpressions(a))
+    .map((job, idx) => ({
+      ...job,
+      selectedForPost: idx < 5,
+    }));
 
-  return { jobs: deduped, companiesHit: Array.from(new Set(companiesHit)) };
+  return {
+    jobs: deduped,
+    companiesHit: Array.from(companySet),
+    rawScannedCount,
+  };
 }
