@@ -48,9 +48,6 @@ export default function AppDashboardLayout({
               <h1 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#09090B] dark:text-[#eef4ff]">
                 Sign in with LinkedIn
               </h1>
-              <p className="text-xs sm:text-sm text-[#52525B] dark:text-[#a8bbe0] leading-relaxed">
-                Connect your LinkedIn account to open JobPulse, scan daily openings across startups &amp; ATS boards, and automate 8:00 AM IST posts.
-              </p>
             </div>
 
             <a
@@ -61,10 +58,6 @@ export default function AppDashboardLayout({
               <span>Continue with LinkedIn</span>
               <ArrowRight className="h-4 w-4" />
             </a>
-
-            <p className="text-[11px] text-[#71717A] dark:text-[#6e85b0]">
-              Official LinkedIn OAuth 2.0 • 60-day persistent session
-            </p>
           </div>
         </main>
 
