@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import {
   getLinkedInSessionFromSupabase,
   getPublishLogsFromSupabase,
+  verifySessionCookie,
 } from "@/lib/supabase-sessions";
 
 interface StoredCookie {
@@ -31,7 +32,10 @@ export async function GET() {
   }
 
   try {
-    const parsed = JSON.parse(raw) as StoredCookie;
+    const parsed = verifySessionCookie<StoredCookie>(raw);
+    if (!parsed) {
+      return NextResponse.json({ authenticated: false, oauthConfigured });
+    }
 
     if (parsed.personUrn) {
       const [dbRow, dbLogs] = await Promise.all([

@@ -5,10 +5,44 @@ const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
 function getEncryptionKey(): Buffer {
   const secret =
-    process.env.SESSION_ENCRYPTION_SECRET ||
-    process.env.LINKEDIN_CLIENT_SECRET ||
-    "jobpulse-dev-fallback-key";
+    process.env.SESSION_ENCRYPTION_SECRET || process.env.LINKEDIN_CLIENT_SECRET;
+  if (!secret) {
+    throw new Error("SESSION_ENCRYPTION_SECRET is not configured.");
+  }
   return crypto.createHash("sha256").update(secret).digest();
+}
+
+export function signSessionCookie(payload: object): string {
+  const data = Buffer.from(JSON.stringify(payload), "utf8").toString(
+    "base64url"
+  );
+  const sig = crypto
+    .createHmac("sha256", getEncryptionKey())
+    .update(data)
+    .digest("base64url");
+  return `${data}.${sig}`;
+}
+
+export function verifySessionCookie<T>(raw?: string): T | null {
+  if (!raw) return null;
+  try {
+    const [data, sig] = raw.split(".");
+    if (!data || !sig) return null;
+    const expected = crypto
+      .createHmac("sha256", getEncryptionKey())
+      .update(data)
+      .digest();
+    const actual = Buffer.from(sig, "base64url");
+    if (
+      expected.length !== actual.length ||
+      !crypto.timingSafeEqual(expected, actual)
+    ) {
+      return null;
+    }
+    return JSON.parse(Buffer.from(data, "base64url").toString("utf8")) as T;
+  } catch {
+    return null;
+  }
 }
 
 export function encryptToken(plainText: string): string {

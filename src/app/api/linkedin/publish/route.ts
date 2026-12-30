@@ -4,6 +4,7 @@ import { LINKEDIN_MAX_CHARS } from "@/lib/post-formatter";
 import {
   getLinkedInSessionFromSupabase,
   recordPublishLogInSupabase,
+  verifySessionCookie,
 } from "@/lib/supabase-sessions";
 
 interface PublishRequestBody {
@@ -42,10 +43,16 @@ export async function POST(request: Request) {
       );
     }
 
-    const parsed = JSON.parse(rawCookie) as {
+    const parsed = verifySessionCookie<{
       personUrn?: string;
       accessToken?: string;
-    };
+    }>(rawCookie);
+    if (!parsed) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid or expired session." },
+        { status: 401 }
+      );
+    }
 
     let accessToken = parsed.accessToken || "";
     const personUrn = parsed.personUrn || "";
@@ -85,11 +92,10 @@ export async function POST(request: Request) {
     });
 
     if (!liRes.ok) {
-      const errText = await liRes.text();
       return NextResponse.json(
         {
           ok: false,
-          error: `LinkedIn API error (${liRes.status}): ${errText.slice(0, 180)}`,
+          error: `LinkedIn publish failed (HTTP ${liRes.status}). Please reconnect your session if expired.`,
         },
         { status: liRes.status }
       );

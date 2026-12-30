@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { upsertLinkedInSession } from "@/lib/supabase-sessions";
+import {
+  signSessionCookie,
+  upsertLinkedInSession,
+} from "@/lib/supabase-sessions";
 
 interface LinkedInTokenResponse {
   access_token: string;
@@ -118,7 +121,7 @@ export async function GET(request: Request) {
           expiresAt,
         };
 
-    cookieStore.set("jobpulse_li_session", JSON.stringify(cookiePayload), {
+    cookieStore.set("jobpulse_li_session", signSessionCookie(cookiePayload), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",

@@ -1,17 +1,22 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { updateAutopilotInSupabase } from "@/lib/supabase-sessions";
+import {
+  updateAutopilotInSupabase,
+  verifySessionCookie,
+} from "@/lib/supabase-sessions";
+
+const ALLOWED_POST_TIMES = new Set(["08:00", "10:30", "13:15", "18:30"]);
 
 export async function POST(request: Request) {
   try {
     const cookieStore = await cookies();
     const raw = cookieStore.get("jobpulse_li_session")?.value;
-    if (!raw) {
-      return NextResponse.json({ ok: false, error: "Not authenticated" }, { status: 401 });
-    }
-    const parsed = JSON.parse(raw) as { personUrn?: string };
-    if (!parsed.personUrn) {
-      return NextResponse.json({ ok: false, error: "Missing personUrn" }, { status: 400 });
+    const parsed = verifySessionCookie<{ personUrn?: string }>(raw);
+    if (!parsed?.personUrn) {
+      return NextResponse.json(
+        { ok: false, error: "Not authenticated" },
+        { status: 401 }
+      );
     }
 
     const body = (await request.json()) as {
@@ -19,14 +24,22 @@ export async function POST(request: Request) {
       postTime?: string;
     };
 
+    const postTime =
+      body.postTime && ALLOWED_POST_TIMES.has(body.postTime)
+        ? body.postTime
+        : "08:00";
+
     const updated = await updateAutopilotInSupabase({
       personUrn: parsed.personUrn,
       autopilotEnabled: Boolean(body.autopilotEnabled),
-      postTime: body.postTime || "08:00",
+      postTime,
     });
 
     return NextResponse.json({ ok: true, persistedInSupabase: updated });
   } catch {
-    return NextResponse.json({ ok: false, error: "Invalid request" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Invalid request" },
+      { status: 400 }
+    );
   }
 }

@@ -1015,7 +1015,9 @@ export async function fetchLiveOfficialAtsJobs(
 
   const ranked = Array.from(
     new Map(results.map((j) => [`${j.title}-${j.company}`, j])).values()
-  ).sort((a, b) => {
+  )
+    .filter((j) => j.applyUrl.startsWith("https://"))
+    .sort((a, b) => {
     const aIndia = isIndiaJob(a) ? 50 : 0;
     const bIndia = isIndiaJob(b) ? 50 : 0;
     return (
