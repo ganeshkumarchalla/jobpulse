@@ -8,7 +8,7 @@ import { JobPulseLogo } from "@/components/ui/JobPulseLogo";
 import { useAutomator } from "@/context/automator-context";
 
 export default function LandingPage() {
-  const { theme, toggleTheme, oauthConfigured, logs } = useAutomator();
+  const { theme, toggleTheme, logs } = useAutomator();
   const activeCreators = 20 + logs.length;
 
   return (
@@ -95,27 +95,27 @@ export default function LandingPage() {
 
                 <div className="space-y-3">
                   <a
-                    href={oauthConfigured ? "/api/auth/linkedin" : "/settings"}
+                    href="/api/auth/linkedin"
                     className="apple-press pill-white w-full h-11 px-5 rounded-full inline-flex items-center justify-center gap-2.5 text-sm font-semibold bg-[#0A66C2] text-white transition-all"
                   >
                     <LinkedInIcon className="h-4 w-4" />
-                    <span>Connect LinkedIn to Automate</span>
+                    <span>Sign in with LinkedIn</span>
                     <ArrowRight className="h-4 w-4" />
                   </a>
 
                   <div className="relative flex items-center py-2">
                     <div className="flex-grow border-t border-zinc-200 dark:border-white/[0.14]" />
                     <span className="shrink mx-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#71717A] dark:text-[#6e85b0]">
-                      Existing Session
+                      Public Links
                     </span>
                     <div className="flex-grow border-t border-zinc-200 dark:border-white/[0.14]" />
                   </div>
 
                   <Link
-                    href="/dashboard"
+                    href="/u/today/today"
                     className="apple-press w-full h-11 px-5 rounded-full inline-flex items-center justify-center gap-2 text-sm font-medium bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.16] text-[#09090B] dark:text-[#eef4ff] hover:bg-zinc-200/70 dark:hover:bg-white/[0.11] transition-colors"
                   >
-                    <span>Open Live Dashboard</span>
+                    <span>Browse Today&apos;s Apply Links</span>
                   </Link>
                 </div>
               </div>

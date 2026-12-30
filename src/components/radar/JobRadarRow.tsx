@@ -4,6 +4,7 @@ import * as React from "react";
 import { Calendar, ExternalLink, MapPin, Check } from "lucide-react";
 import { JobOpening } from "@/types/automator";
 import { Badge } from "@/components/ui/Badge";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 
 interface JobRadarRowProps {
   job: JobOpening;
@@ -41,9 +42,7 @@ export function JobRadarRow({
           {job.selectedForPost && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
         </button>
 
-        <div className="h-10 w-10 rounded-xl bg-zinc-100 dark:bg-white/[0.07] border border-zinc-200/80 dark:border-white/[0.12] flex items-center justify-center text-xs font-bold text-[#09090B] dark:text-[#eef4ff] shrink-0">
-          {job.companyLogoText}
-        </div>
+        <CompanyLogo company={job.company} logoText={job.companyLogoText} />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

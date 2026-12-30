@@ -17,6 +17,7 @@ import { useAutomator } from "@/context/automator-context";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { JobPulseLogo } from "@/components/ui/JobPulseLogo";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { generateDailySeoKeywords } from "@/lib/seo-keywords";
 import { PlatformSource } from "@/types/automator";
 
@@ -226,6 +227,11 @@ export function PublicDigestClient({
               className="stagger-in apple-press liquid-glass group block bg-white dark:bg-transparent border border-zinc-200/80 dark:border-white/[0.16] hover:border-[#0A66C2]/50 dark:hover:border-[#8ed5ff]/50 rounded-[22px] p-4 sm:p-5 shadow-xs transition-all"
             >
               <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <CompanyLogo
+                  company={job.company}
+                  logoText={job.companyLogoText}
+                />
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-sm font-semibold text-[#09090B] dark:text-[#eef4ff] group-hover:text-[#0A66C2] dark:group-hover:text-[#8ed5ff] transition-colors">
@@ -248,6 +254,7 @@ export function PublicDigestClient({
                     </span>
                   </div>
                 </div>
+              </div>
 
                 <span className="pill-white shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#0A66C2] text-white text-xs font-semibold">
                   <span>Apply</span>
