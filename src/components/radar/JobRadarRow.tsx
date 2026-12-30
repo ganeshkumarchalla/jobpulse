@@ -71,7 +71,7 @@ export function JobRadarRow({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 lg:justify-end shrink-0 pl-8 lg:pl-0">
+      <div className="flex flex-wrap items-center gap-2 lg:justify-end shrink-0">
         {job.interviewLabel && (
           <Badge variant="indigo" className="tabular-nums">
             <Calendar className="h-3 w-3" />
@@ -82,7 +82,7 @@ export function JobRadarRow({
         <button
           type="button"
           onClick={() => onToggleSelect(job.id)}
-          className={`apple-press h-8 px-3 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+          className={`apple-press whitespace-nowrap h-8 px-3 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
             job.selectedForPost
               ? "bg-[#0A66C2]/10 dark:bg-[#8ed5ff]/15 text-[#0A66C2] dark:text-[#8ed5ff] border-[#0A66C2]/25 dark:border-[#8ed5ff]/35"
               : "bg-white dark:bg-white/[0.06] text-[#52525B] dark:text-[#a8bbe0] border-zinc-200 dark:border-white/[0.14] hover:bg-zinc-50 dark:hover:bg-white/[0.1]"
@@ -95,7 +95,7 @@ export function JobRadarRow({
           href={job.applyUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="apple-press pill-white inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-[#0A66C2] text-white text-xs font-semibold transition-all"
+          className="apple-press pill-white whitespace-nowrap inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-[#0A66C2] text-white text-xs font-semibold transition-all"
         >
           <span>Official Apply</span>
           <ExternalLink className="h-3 w-3" />

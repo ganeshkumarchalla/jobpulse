@@ -129,7 +129,7 @@ export function AutopilotCard() {
               <button
                 type="button"
                 onClick={() => setAutomationMode("full-autopilot")}
-                className={`apple-press px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`apple-press whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   config.mode === "full-autopilot"
                     ? "bg-white dark:bg-[#18181B] text-[#09090B] dark:text-white shadow-xs border border-zinc-200/70 dark:border-white/10"
                     : "text-[#52525B] dark:text-[#a8bbe0] hover:text-[#09090B] dark:hover:text-white"
@@ -140,7 +140,7 @@ export function AutopilotCard() {
               <button
                 type="button"
                 onClick={() => setAutomationMode("review-first")}
-                className={`apple-press px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+                className={`apple-press whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   config.mode === "review-first"
                     ? "bg-white dark:bg-[#18181B] text-[#09090B] dark:text-white shadow-xs border border-zinc-200/70 dark:border-white/10"
                     : "text-[#52525B] dark:text-[#a8bbe0] hover:text-[#09090B] dark:hover:text-white"
@@ -174,7 +174,7 @@ export function AutopilotCard() {
                   onClick={() =>
                     updateScheduleConfig({ ...config, postTime: win.time })
                   }
-                  className={`apple-press px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer tabular-nums ${
+                  className={`apple-press whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer tabular-nums ${
                     active
                       ? "bg-[#0A66C2]/12 dark:bg-[#8ed5ff]/15 text-[#0A66C2] dark:text-[#8ed5ff] border-[#0A66C2]/30 dark:border-[#8ed5ff]/40"
                       : "bg-white dark:bg-white/[0.04] text-[#52525B] dark:text-[#a8bbe0] border-zinc-200 dark:border-white/[0.12] hover:bg-zinc-50 dark:hover:bg-white/[0.08]"

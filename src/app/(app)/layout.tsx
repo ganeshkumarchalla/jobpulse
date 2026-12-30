@@ -87,23 +87,33 @@ export default function AppDashboardLayout({
       {/* Mobile bottom navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-zinc-200/80 dark:border-white/[0.08] apple-glass px-2 py-1.5 flex items-center justify-around"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-zinc-200/80 dark:border-white/[0.1] apple-glass px-1.5 py-1.5 flex items-center justify-around"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
+          const shortLabel =
+            item.href === "/dashboard"
+              ? "Overview"
+              : item.href === "/radar"
+                ? "Radar"
+                : item.href === "/automation"
+                  ? "Rules"
+                  : item.href === "/history"
+                    ? "Logs"
+                    : "Session";
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-lg text-[10px] font-medium transition-colors min-w-[56px] ${
-                active ? "text-[#0A66C2]" : "text-[#71717A] hover:text-[#09090B]"
+              className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl text-[11px] font-medium whitespace-nowrap transition-colors min-w-[54px] ${
+                active
+                  ? "text-[#0A66C2] dark:text-[#8ed5ff]"
+                  : "text-[#71717A] dark:text-[#a8bbe0] hover:text-[#09090B] dark:hover:text-white"
               }`}
             >
-              <Icon className="h-4 w-4" />
-              <span className="truncate max-w-[64px]">
-                {item.label.split(" ")[0]}
-              </span>
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>{shortLabel}</span>
             </Link>
           );
         })}

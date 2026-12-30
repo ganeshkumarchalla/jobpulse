@@ -226,7 +226,7 @@ export function PublicDigestClient({
               style={{ "--stagger": Math.min(idx + 1, 10) } as React.CSSProperties}
               className="stagger-in apple-press liquid-glass group block bg-white dark:bg-transparent border border-zinc-200/80 dark:border-white/[0.16] hover:border-[#0A66C2]/50 dark:hover:border-[#8ed5ff]/50 rounded-[22px] p-4 sm:p-5 shadow-xs transition-all"
             >
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
               <div className="flex items-center gap-3.5 min-w-0">
                 <CompanyLogo
                   company={job.company}
@@ -256,7 +256,7 @@ export function PublicDigestClient({
                 </div>
               </div>
 
-                <span className="pill-white shrink-0 inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#0A66C2] text-white text-xs font-semibold">
+                <span className="pill-white shrink-0 whitespace-nowrap w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-[#0A66C2] text-white text-xs font-semibold">
                   <span>Apply</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </span>

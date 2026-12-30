@@ -60,19 +60,19 @@ export function PostComposer() {
 
   return (
     <Card staggerIndex={6} className="flex flex-col h-full">
-      <CardHeader>
-        <div>
-          <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
+      <CardHeader className="flex-wrap">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-[#09090B] dark:text-white truncate">
             Post Editor &amp; Controls
           </h3>
-          <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-0.5">
+          <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-0.5 truncate">
             Changes sync live to your LinkedIn preview
           </p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <Button variant="secondary" size="sm" onClick={autoFitBestJobs}>
             <Sparkles className="h-3.5 w-3.5 text-[#0A66C2]" />
-            <span>Auto-Fit Best Jobs</span>
+            <span>Auto-Fit</span>
           </Button>
           <Button variant="ghost" size="sm" onClick={regenerateDraft}>
             <RefreshCw className="h-3.5 w-3.5" />
@@ -95,7 +95,7 @@ export function PostComposer() {
                   key={fmt}
                   type="button"
                   onClick={() => setPostFormat(fmt)}
-                  className={`apple-press px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                  className={`apple-press whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                     active
                       ? "bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 text-[#0A66C2] dark:text-[#60A5FA] border-[#0A66C2]/30 dark:border-[#0A66C2]/40"
                       : "bg-white dark:bg-[#18181B] text-[#52525B] dark:text-zinc-300 border-zinc-200 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-white/[0.08] hover:text-[#09090B] dark:hover:text-white"
