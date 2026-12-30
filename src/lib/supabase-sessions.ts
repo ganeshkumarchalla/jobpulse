@@ -102,6 +102,7 @@ export async function upsertLinkedInSession(input: {
         autopilot_enabled: true,
         post_time: "08:00",
         expires_at: input.expiresAt,
+        revoked_at: null,
         updated_at: new Date().toISOString(),
       }),
     }
@@ -135,11 +136,21 @@ export async function deleteLinkedInSessionFromSupabase(
   personUrn: string
 ): Promise<void> {
   if (!isSupabaseConfigured() || !personUrn) return;
+  // Soft-revoke only: clear token & disable autopilot while preserving session & publish history forever
   await fetch(
     `${SUPABASE_URL}/rest/v1/jobpulse_linkedin_sessions?person_urn=eq.${encodeURIComponent(
       personUrn
     )}`,
-    { method: "DELETE", headers: getHeaders() }
+    {
+      method: "PATCH",
+      headers: getHeaders(),
+      body: JSON.stringify({
+        encrypted_access_token: "",
+        autopilot_enabled: false,
+        revoked_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }),
+    }
   ).catch(() => null);
 }
 
