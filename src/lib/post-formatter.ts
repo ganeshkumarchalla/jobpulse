@@ -1,4 +1,5 @@
 import { JobOpening, PostFormat, PostScheduleConfig } from "@/types/automator";
+import { generateDailyReachHashtags } from "@/lib/seo-keywords";
 
 export const LINKEDIN_MAX_CHARS = 3000;
 export const LINKEDIN_WARN_CHARS = 2600;
@@ -64,8 +65,13 @@ export function generateLinkedInPost(
 
   const dateLabel = formatCurrentDigestDate();
   const hook = config.openingHook.replace("{date}", dateLabel);
-  const hashtagLine = config.hashtags.join(" ");
-  const digestUrl = `https://jobpulse.app/u/${username}/today`;
+  const autoSeoTags = generateDailyReachHashtags(selected);
+  const hashtagLine = Array.from(
+    new Set([...config.hashtags, ...autoSeoTags])
+  )
+    .slice(0, 6)
+    .join(" ");
+  const digestUrl = `https://jobpulse-flax.vercel.app/u/${username}/today`;
 
   if (selected.length === 0) {
     return [
