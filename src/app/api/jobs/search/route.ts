@@ -1,56 +1,91 @@
 import { NextResponse } from "next/server";
 import { JobOpening } from "@/types/automator";
 
-interface RemotiveJob {
+interface GreenhouseJob {
   id: number;
-  url: string;
   title: string;
-  company_name: string;
-  tags: string[];
-  candidate_required_location: string;
-  salary: string;
-  publication_date: string;
+  absolute_url: string;
+  location?: { name?: string };
+  updated_at?: string;
 }
 
-interface ArbeitnowJob {
-  slug: string;
-  company_name: string;
+interface LeverJob {
+  id: string;
+  text: string;
+  hostedUrl: string;
+  applyUrl?: string;
+  categories?: { location?: string; team?: string; commitment?: string };
+  createdAt?: number;
+}
+
+interface AshbyJob {
+  id: string;
   title: string;
-  remote: boolean;
-  url: string;
-  tags: string[];
-  location: string;
-  created_at: number;
+  jobUrl: string;
+  applyUrl?: string;
+  location?: string;
+  isRemote?: boolean;
+  publishedAt?: string;
+  department?: string;
 }
 
-interface MuseJob {
-  id: number;
-  name: string;
-  publication_date: string;
-  locations: { name: string }[];
-  levels: { name: string }[];
-  company: { name: string };
-  refs: { landing_page: string };
-}
+const GREENHOUSE_BOARDS = [
+  { slug: "stripe", company: "Stripe", logo: "ST" },
+  { slug: "figma", company: "Figma", logo: "FG" },
+  { slug: "databricks", company: "Databricks", logo: "DB" },
+  { slug: "anthropic", company: "Anthropic", logo: "AN" },
+  { slug: "cloudflare", company: "Cloudflare", logo: "CF" },
+];
 
-function formatShortDate(isoDate: string): string {
+const LEVER_BOARDS = [
+  { slug: "postman", company: "Postman", logo: "PM" },
+  { slug: "atlassian", company: "Atlassian", logo: "AT" },
+];
+
+const ASHBY_BOARDS = [
+  { slug: "linear", company: "Linear", logo: "LN" },
+  { slug: "supabase", company: "Supabase", logo: "SB" },
+  { slug: "vercel", company: "Vercel", logo: "VC" },
+];
+
+function formatShortDate(isoDate?: string): string {
+  if (!isoDate) return "Active";
   const d = new Date(isoDate);
-  if (Number.isNaN(d.getTime())) return "Rolling";
+  if (Number.isNaN(d.getTime())) return "Active";
   return d.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
 }
 
-async function fetchWithTimeout(url: string, ms = 4500) {
+async function fetchJsonWithTimeout<T>(url: string, ms = 4000): Promise<T | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
-    return await fetch(url, {
+    const res = await fetch(url, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+function isTechOrInternRole(title: string): boolean {
+  const t = title.toLowerCase();
+  return (
+    t.includes("engineer") ||
+    t.includes("developer") ||
+    t.includes("intern") ||
+    t.includes("data") ||
+    t.includes("product") ||
+    t.includes("frontend") ||
+    t.includes("backend") ||
+    t.includes("full stack") ||
+    t.includes("software")
+  );
 }
 
 export async function GET(request: Request) {
@@ -58,155 +93,147 @@ export async function GET(request: Request) {
   const query = (searchParams.get("q") || "").trim().toLowerCase();
 
   const results: JobOpening[] = [];
-  const sourcesHit: string[] = [];
+  const companiesHit: string[] = [];
 
-  const [remotiveRes, arbeitnowRes, museRes] = await Promise.allSettled([
-    fetchWithTimeout(
-      `https://remotive.com/api/remote-jobs?limit=12${
-        query ? `&search=${encodeURIComponent(query)}` : ""
-      }`
-    ),
-    fetchWithTimeout("https://www.arbeitnow.com/api/job-board-api"),
-    fetchWithTimeout(
-      "https://www.themuse.com/api/public/jobs?category=Software%20Engineering&page=1"
-    ),
-  ]);
+  const ghPromises = GREENHOUSE_BOARDS.map(async (b) => {
+    const data = await fetchJsonWithTimeout<{ jobs?: GreenhouseJob[] }>(
+      `https://boards-api.greenhouse.io/v1/boards/${b.slug}/jobs`
+    );
+    if (!data?.jobs?.length) return;
+    companiesHit.push(b.company);
+    const matching = data.jobs.filter((j) => {
+      if (!isTechOrInternRole(j.title)) return false;
+      if (!query) return true;
+      return `${j.title} ${b.company} ${j.location?.name || ""}`
+        .toLowerCase()
+        .includes(query);
+    });
+    matching.slice(0, 2).forEach((item) => {
+      const loc = item.location?.name || "Global / Remote";
+      const isRemote = loc.toLowerCase().includes("remote");
+      const posted = item.updated_at?.split("T")[0] || "2026-12-30";
+      results.push({
+        id: `gh_${b.slug}_${item.id}`,
+        title: item.title,
+        company: b.company,
+        companyLogoText: b.logo,
+        platform: "Direct ATS",
+        location: loc,
+        workMode: isRemote ? "Remote" : "Hybrid",
+        compensation: "Official Career Page",
+        experienceLevel: item.title.toLowerCase().includes("intern")
+          ? "Internship"
+          : "Associate 1-3 yrs",
+        skills: ["Official ATS", "Greenhouse"],
+        applyBy: posted,
+        applyByLabel: `Updated ${formatShortDate(posted)}`,
+        closingWithin48h: false,
+        applyUrl: item.absolute_url,
+        selectedForPost: results.length < 5,
+        fetchedAt: new Date().toISOString(),
+      });
+    });
+  });
 
-  // 1. Remotive (real remote tech jobs)
-  if (remotiveRes.status === "fulfilled" && remotiveRes.value.ok) {
-    try {
-      const data = (await remotiveRes.value.json()) as { jobs?: RemotiveJob[] };
-      if (Array.isArray(data.jobs)) {
-        sourcesHit.push("Remotive");
-        data.jobs.slice(0, 8).forEach((item, idx) => {
-          const posted = item.publication_date?.split("T")[0] || "2026-12-30";
-          results.push({
-            id: `remotive_${item.id}`,
-            title: item.title,
-            company: item.company_name,
-            companyLogoText: item.company_name.slice(0, 2).toUpperCase(),
-            platform: "LinkedIn",
-            location: item.candidate_required_location || "Remote",
-            workMode: "Remote",
-            compensation: item.salary?.trim() || "Not Disclosed",
-            experienceLevel: item.title.toLowerCase().includes("intern")
-              ? "Internship"
-              : "Associate 1-3 yrs",
-            skills:
-              item.tags && item.tags.length > 0
-                ? item.tags.slice(0, 4)
-                : ["Engineering", "Remote"],
-            applyBy: posted,
-            applyByLabel: `Posted ${formatShortDate(posted)}`,
-            closingWithin48h: false,
-            applyUrl: item.url,
-            selectedForPost: idx < 3,
-            fetchedAt: new Date().toISOString(),
-          });
-        });
-      }
-    } catch {
-      // ignore parse error
-    }
-  }
+  const leverPromises = LEVER_BOARDS.map(async (b) => {
+    const data = await fetchJsonWithTimeout<LeverJob[]>(
+      `https://api.lever.co/v0/postings/${b.slug}?mode=json`
+    );
+    if (!Array.isArray(data) || !data.length) return;
+    companiesHit.push(b.company);
+    const matching = data.filter((j) => {
+      if (!isTechOrInternRole(j.text)) return false;
+      if (!query) return true;
+      return `${j.text} ${b.company} ${j.categories?.location || ""}`
+        .toLowerCase()
+        .includes(query);
+    });
+    matching.slice(0, 2).forEach((item) => {
+      const loc = item.categories?.location || "Remote";
+      const isRemote = loc.toLowerCase().includes("remote");
+      const posted = item.createdAt
+        ? new Date(item.createdAt).toISOString().split("T")[0]
+        : "2026-12-30";
+      results.push({
+        id: `lever_${b.slug}_${item.id}`,
+        title: item.text,
+        company: b.company,
+        companyLogoText: b.logo,
+        platform: "Direct ATS",
+        location: loc,
+        workMode: isRemote ? "Remote" : "Hybrid",
+        compensation: "Official Career Page",
+        experienceLevel: item.text.toLowerCase().includes("intern")
+          ? "Internship"
+          : "Associate 1-3 yrs",
+        skills: [item.categories?.team || "Engineering", "Lever ATS"],
+        applyBy: posted,
+        applyByLabel: `Posted ${formatShortDate(posted)}`,
+        closingWithin48h: false,
+        applyUrl: item.applyUrl || item.hostedUrl,
+        selectedForPost: results.length < 5,
+        fetchedAt: new Date().toISOString(),
+      });
+    });
+  });
 
-  // 2. Arbeitnow (real Direct ATS / European & remote tech jobs)
-  if (arbeitnowRes.status === "fulfilled" && arbeitnowRes.value.ok) {
-    try {
-      const data = (await arbeitnowRes.value.json()) as {
-        data?: ArbeitnowJob[];
-      };
-      if (Array.isArray(data.data)) {
-        sourcesHit.push("Arbeitnow");
-        const filtered = query
-          ? data.data.filter((j) =>
-              `${j.title} ${j.company_name} ${j.tags.join(" ")}`
-                .toLowerCase()
-                .includes(query)
-            )
-          : data.data;
+  const ashbyPromises = ASHBY_BOARDS.map(async (b) => {
+    const data = await fetchJsonWithTimeout<{ jobs?: AshbyJob[] }>(
+      `https://api.ashbyhq.com/posting-api/job-board/${b.slug}`
+    );
+    if (!data?.jobs?.length) return;
+    companiesHit.push(b.company);
+    const matching = data.jobs.filter((j) => {
+      if (!isTechOrInternRole(j.title)) return false;
+      if (!query) return true;
+      return `${j.title} ${b.company} ${j.location || ""}`
+        .toLowerCase()
+        .includes(query);
+    });
+    matching.slice(0, 2).forEach((item) => {
+      const loc = item.location || (item.isRemote ? "Remote" : "Hybrid");
+      const posted = item.publishedAt?.split("T")[0] || "2026-12-30";
+      results.push({
+        id: `ashby_${b.slug}_${item.id}`,
+        title: item.title,
+        company: b.company,
+        companyLogoText: b.logo,
+        platform: "Direct ATS",
+        location: loc,
+        workMode: item.isRemote ? "Remote" : "Hybrid",
+        compensation: "Official Career Page",
+        experienceLevel: item.title.toLowerCase().includes("intern")
+          ? "Internship"
+          : "Associate 1-3 yrs",
+        skills: [item.department || "Engineering", "Ashby ATS"],
+        applyBy: posted,
+        applyByLabel: `Posted ${formatShortDate(posted)}`,
+        closingWithin48h: false,
+        applyUrl: item.applyUrl || item.jobUrl,
+        selectedForPost: results.length < 5,
+        fetchedAt: new Date().toISOString(),
+      });
+    });
+  });
 
-        filtered.slice(0, 6).forEach((item, idx) => {
-          const postedDate = new Date(item.created_at * 1000).toISOString();
-          results.push({
-            id: `arbeitnow_${item.slug}`,
-            title: item.title,
-            company: item.company_name,
-            companyLogoText: item.company_name.slice(0, 2).toUpperCase(),
-            platform: "Direct ATS",
-            location: item.location || "Remote",
-            workMode: item.remote ? "Remote" : "On-site",
-            compensation: "See Listing",
-            experienceLevel: item.title.toLowerCase().includes("intern")
-              ? "Internship"
-              : "Entry Level / Fresher",
-            skills:
-              item.tags && item.tags.length > 0
-                ? item.tags.slice(0, 4)
-                : ["Software"],
-            applyBy: postedDate.split("T")[0],
-            applyByLabel: `Posted ${formatShortDate(postedDate)}`,
-            closingWithin48h: false,
-            applyUrl: item.url,
-            selectedForPost: idx < 2,
-            fetchedAt: new Date().toISOString(),
-          });
-        });
-      }
-    } catch {
-      // ignore parse error
-    }
-  }
-
-  // 3. The Muse (real tech & engineering jobs)
-  if (museRes.status === "fulfilled" && museRes.value.ok) {
-    try {
-      const data = (await museRes.value.json()) as { results?: MuseJob[] };
-      if (Array.isArray(data.results)) {
-        sourcesHit.push("The Muse");
-        data.results.slice(0, 6).forEach((item, idx) => {
-          const loc = item.locations?.[0]?.name || "Flexible / Remote";
-          const isRemote = loc.toLowerCase().includes("remote");
-          const lvl = item.levels?.[0]?.name || "";
-          results.push({
-            id: `muse_${item.id}`,
-            title: item.name,
-            company: item.company?.name || "Company",
-            companyLogoText: (item.company?.name || "CO")
-              .slice(0, 2)
-              .toUpperCase(),
-            platform: "Naukri",
-            location: loc,
-            workMode: isRemote ? "Remote" : "Hybrid",
-            compensation: "See Listing",
-            experienceLevel: lvl.toLowerCase().includes("intern")
-              ? "Internship"
-              : lvl.toLowerCase().includes("entry")
-                ? "Entry Level / Fresher"
-                : "Associate 1-3 yrs",
-            skills: [lvl || "Software Engineering", "Full-Time"],
-            applyBy: item.publication_date?.split("T")[0] || "2026-12-30",
-            applyByLabel: `Posted ${formatShortDate(item.publication_date)}`,
-            closingWithin48h: false,
-            applyUrl: item.refs?.landing_page || "https://www.themuse.com/jobs",
-            selectedForPost: idx < 1,
-            fetchedAt: new Date().toISOString(),
-          });
-        });
-      }
-    } catch {
-      // ignore parse error
-    }
-  }
+  await Promise.allSettled([...ghPromises, ...leverPromises, ...ashbyPromises]);
 
   const deduped = Array.from(
     new Map(results.map((j) => [`${j.title}-${j.company}`, j])).values()
-  );
+  ).map((job, idx) => ({
+    ...job,
+    selectedForPost: idx < 5,
+  }));
 
   return NextResponse.json({
     ok: true,
-    source: sourcesHit.join(" + ") || "live-internet",
-    sourcesHit,
+    source:
+      companiesHit.length > 0
+        ? `Official ATS (${companiesHit.slice(0, 4).join(", ")}${
+            companiesHit.length > 4 ? "…" : ""
+          })`
+        : "Official ATS",
+    companiesHit,
     totalCount: deduped.length,
     jobs: deduped,
     syncedAt: new Date().toISOString(),
