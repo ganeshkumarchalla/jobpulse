@@ -25,6 +25,7 @@ const FORMAT_OPTIONS: PostFormat[] = [
 export function PostComposer() {
   const {
     session,
+    oauthConfigured,
     config,
     draftText,
     isPublishing,
@@ -37,7 +38,7 @@ export function PostComposer() {
     publishNow,
   } = useAutomator();
 
-  const isExpired = session.status === "expired";
+  const isConnected = Boolean(session.isRealOAuth) && session.status !== "expired";
   const charCount = draftText.length;
   const charStatus = getCharCountStatus(charCount);
   const impressionZone = getImpressionZone(charCount);
@@ -184,18 +185,21 @@ export function PostComposer() {
             variant="linkedin"
             size="md"
             loading={isPublishing}
-            disabled={isExpired || charStatus === "exceeded"}
-            onClick={publishNow}
-            title={
-              isExpired
-                ? "Reconnect your LinkedIn session to publish"
-                : undefined
-            }
+            disabled={charStatus === "exceeded"}
+            onClick={() => {
+              if (!isConnected) {
+                window.location.href = oauthConfigured
+                  ? "/api/auth/linkedin"
+                  : "/settings";
+                return;
+              }
+              publishNow();
+            }}
           >
             <Send className="h-3.5 w-3.5" />
             <span>
-              {isExpired
-                ? "Reconnect Required to Publish"
+              {!isConnected
+                ? "Connect LinkedIn to Publish"
                 : isPublishing
                   ? "Publishing..."
                   : "Publish to LinkedIn Now"}

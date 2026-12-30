@@ -73,6 +73,12 @@ export function PublicDigestClient({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const curatorName = session.isRealOAuth
+    ? session.name
+    : username === "today" || username === "demo"
+      ? "JobPulse Daily"
+      : `@${username}`;
+
   return (
     <div className="min-h-screen text-[var(--text-primary)]">
       {/* Sticky Frosted Header */}
@@ -135,17 +141,27 @@ export function PublicDigestClient({
           style={{ "--stagger": 0 } as React.CSSProperties}
           className="stagger-in text-center space-y-3"
         >
-          <div className="h-16 w-16 rounded-full bg-[#0A66C2] text-white flex items-center justify-center text-lg font-semibold mx-auto shadow-md ring-2 ring-white/20">
-            {session.name
-              .split(" ")
-              .map((n) => n[0])
-              .join("")
-              .slice(0, 2)
-              .toUpperCase()}
+          <div className="h-16 w-16 rounded-full bg-[#0A66C2] text-white flex items-center justify-center text-lg font-semibold mx-auto shadow-md ring-2 ring-white/20 overflow-hidden">
+            {session.isRealOAuth && session.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={session.avatarUrl}
+                alt={curatorName}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              curatorName
+                .replace("@", "")
+                .split(" ")
+                .map((n) => n[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()
+            )}
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#09090B] dark:text-[#eef4ff]">
-              {session.name} — Today&apos;s Job Links
+              {curatorName} — Today&apos;s Job Links
             </h1>
             <p className="text-xs sm:text-sm text-[#52525B] dark:text-[#a8bbe0] mt-1 max-w-md mx-auto leading-relaxed">
               {featuredJobs.length} verified tech openings &amp; interview dates curated daily across {platforms.join(", ")}.

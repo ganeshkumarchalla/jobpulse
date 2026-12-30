@@ -38,8 +38,15 @@ export async function GET() {
       oauthConfigured,
       session: {
         isRealOAuth: true,
+        username: parsed.name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "member",
         personUrn: parsed.personUrn,
         name: parsed.name,
+        headline: parsed.email
+          ? `LinkedIn Member • ${parsed.email}`
+          : "Connected LinkedIn Account",
         email: parsed.email,
         avatarUrl: parsed.avatarUrl || "",
         connectedAt: parsed.connectedAt,

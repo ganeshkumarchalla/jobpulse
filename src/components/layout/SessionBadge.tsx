@@ -4,40 +4,49 @@ import * as React from "react";
 import Link from "next/link";
 import { useAutomator } from "@/context/automator-context";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { LinkedInIcon } from "@/components/ui/LinkedInIcon";
 
 export function SessionBadge({ compact = false }: { compact?: boolean }) {
-  const { session } = useAutomator();
-  const isExpired = session.status === "expired";
+  const { session, oauthConfigured } = useAutomator();
+  const isConnected = Boolean(session.isRealOAuth) && session.status !== "expired";
+
+  if (!isConnected) {
+    return (
+      <a
+        href={oauthConfigured ? "/api/auth/linkedin" : "/settings"}
+        className="apple-press flex items-center gap-2.5 rounded-xl border p-2.5 bg-zinc-50/80 dark:bg-white/[0.04] border-zinc-200/80 dark:border-white/[0.12] hover:bg-zinc-100/80 dark:hover:bg-white/[0.08] transition-colors"
+      >
+        <div className="h-8 w-8 rounded-full bg-[#0A66C2] text-white flex items-center justify-center shrink-0">
+          <LinkedInIcon className="h-3.5 w-3.5" />
+        </div>
+        {!compact && (
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-[#09090B] dark:text-[#eef4ff] truncate">
+              Connect LinkedIn
+            </p>
+            <p className="text-[11px] text-[#71717A] dark:text-[#a8bbe0] truncate">
+              Required to auto-post
+            </p>
+          </div>
+        )}
+      </a>
+    );
+  }
 
   return (
     <Link
       href="/settings"
-      className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors ${
-        isExpired
-          ? "bg-rose-50/70 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25 hover:bg-rose-50 dark:hover:bg-rose-500/15"
-          : "bg-zinc-50/80 dark:bg-white/[0.04] border-zinc-200/80 dark:border-white/[0.08] hover:bg-zinc-100/80 dark:hover:bg-white/[0.08]"
-      }`}
+      className="flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors bg-zinc-50/80 dark:bg-white/[0.04] border-zinc-200/80 dark:border-white/[0.08] hover:bg-zinc-100/80 dark:hover:bg-white/[0.08]"
     >
       <UserAvatar name={session.name} avatarUrl={session.avatarUrl} size="sm" />
       {!compact && (
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-[#09090B] dark:text-zinc-100 truncate">
+          <p className="text-xs font-semibold text-[#09090B] dark:text-[#eef4ff] truncate">
             {session.name}
           </p>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            {isExpired ? (
-              <>
-                <span className="h-1.5 w-1.5 rounded-full bg-rose-500 shrink-0" />
-                <span className="text-[11px] font-medium text-rose-700 dark:text-rose-400 truncate">
-                  Reconnect Required
-                </span>
-              </>
-            ) : (
-              <span className="text-[11px] font-medium text-[#52525B] dark:text-zinc-400 tabular-nums truncate">
-                Active • {session.daysRemaining}d left
-              </span>
-            )}
-          </div>
+          <span className="text-[11px] font-medium text-[#52525B] dark:text-[#a8bbe0] tabular-nums truncate block mt-0.5">
+            Active • {session.daysRemaining}d left
+          </span>
         </div>
       )}
     </Link>

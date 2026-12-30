@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useAutomator } from "@/context/automator-context";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -9,42 +9,35 @@ import { LinkedInIcon } from "@/components/ui/LinkedInIcon";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 
 export function SessionHealthBanner() {
-  const { session, oauthConfigured, refreshSession, reconnectLinkedIn } =
-    useAutomator();
-  const isExpired = session.status === "expired";
+  const { session, oauthConfigured, refreshSession } = useAutomator();
+  const isConnected = Boolean(session.isRealOAuth) && session.status !== "expired";
 
-  if (isExpired) {
+  if (!isConnected) {
     return (
       <div
-        role="alert"
         style={{ "--stagger": 0 } as React.CSSProperties}
-        className="stagger-in rounded-[26px] border border-rose-200 dark:border-rose-500/25 bg-rose-50/85 dark:bg-rose-500/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs"
+        className="stagger-in liquid-glass rounded-[26px] border border-zinc-200/80 dark:border-white/[0.16] bg-white dark:bg-transparent p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs"
       >
-        <div className="flex items-start gap-3.5">
-          <div className="h-10 w-10 rounded-xl bg-rose-100 dark:bg-rose-500/20 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center text-rose-700 dark:text-rose-400 shrink-0">
-            <AlertTriangle className="h-5 w-5" />
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div className="h-11 w-11 rounded-2xl bg-[#0A66C2]/12 dark:bg-[#0A66C2]/25 border border-[#0A66C2]/25 flex items-center justify-center text-[#0A66C2] dark:text-[#8ed5ff] shrink-0">
+            <LinkedInIcon className="h-5 w-5" />
           </div>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-rose-950 dark:text-rose-100">
-                LinkedIn Session Expired — Reconnect Required
-              </h2>
-              <Badge variant="rose">Auto-Posting Paused</Badge>
-            </div>
-            <p className="text-xs text-rose-800 dark:text-rose-200/80 mt-1 leading-relaxed max-w-2xl">
-              Your 60-day LinkedIn session has expired. Connect your LinkedIn account to resume automated daily job postings.
+            <h2 className="text-sm sm:text-base font-semibold text-[#09090B] dark:text-[#eef4ff]">
+              Connect LinkedIn to Automate Job Postings
+            </h2>
+            <p className="text-xs text-[#52525B] dark:text-[#a8bbe0] mt-0.5 leading-relaxed max-w-2xl">
+              Authorize your LinkedIn profile once to enable daily 8:00 AM IST automated job digests and direct apply-link publishing.
             </p>
           </div>
         </div>
-        <Button
-          variant="linkedin"
-          size="md"
-          onClick={reconnectLinkedIn}
-          className="shrink-0"
+        <a
+          href={oauthConfigured ? "/api/auth/linkedin" : "/settings"}
+          className="apple-press pill-white inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-[#0A66C2] text-white text-xs sm:text-sm font-semibold shrink-0"
         >
           <LinkedInIcon className="h-4 w-4" />
-          <span>Reconnect LinkedIn Now</span>
-        </Button>
+          <span>Connect LinkedIn</span>
+        </a>
       </div>
     );
   }
@@ -70,9 +63,7 @@ export function SessionHealthBanner() {
             <h2 className="text-sm font-semibold text-[#09090B] dark:text-[#eef4ff] truncate">
               {session.name}
             </h2>
-            <Badge variant="neutral">
-              {session.isRealOAuth ? "Connected LinkedIn" : "60-Day Session"}
-            </Badge>
+            <Badge variant="neutral">60-Day Session</Badge>
           </div>
           <p className="text-xs text-[#52525B] dark:text-[#a8bbe0] truncate mt-0.5">
             {session.headline}
@@ -98,27 +89,15 @@ export function SessionHealthBanner() {
           </div>
         </div>
 
-        {!session.isRealOAuth && oauthConfigured ? (
-          <Button
-            variant="linkedin"
-            size="sm"
-            onClick={reconnectLinkedIn}
-            className="shrink-0"
-          >
-            <LinkedInIcon className="h-3.5 w-3.5" />
-            <span>Connect Real Account</span>
-          </Button>
-        ) : (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={refreshSession}
-            className="shrink-0"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Refresh Session</span>
-          </Button>
-        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={refreshSession}
+          className="shrink-0"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          <span>Refresh Session</span>
+        </Button>
       </div>
     </div>
   );

@@ -7,18 +7,19 @@ import {
 } from "@/types/automator";
 
 export const INITIAL_SESSION: LinkedInSession = {
-  userId: "usr_aarav_01",
-  username: "demo",
-  name: "Aarav Mehta",
-  headline: "Tech Career Curator • Helping Freshers & Devs Land Early-Career Roles",
+  userId: "",
+  username: "today",
+  name: "Connect LinkedIn",
+  headline: "Connect your LinkedIn account to automate daily job postings",
   avatarUrl: "",
-  personUrn: "urn:li:person:8fK3xP92qL",
-  status: "active",
-  daysRemaining: 54,
+  personUrn: "",
+  status: "expired",
+  daysRemaining: 0,
   totalDays: 60,
-  connectedAt: "2026-11-06T08:15:00+05:30",
-  expiresAt: "2027-02-22T08:15:00+05:30",
+  connectedAt: "",
+  expiresAt: "",
   scopes: ["openid", "profile", "w_member_social"],
+  isRealOAuth: false,
 };
 
 export const INITIAL_JOBS: JobOpening[] = [
@@ -363,10 +364,10 @@ export const INITIAL_PUBLISH_LOGS: PublishedPostLog[] = [
 ];
 
 export const INITIAL_ALERT_SETTINGS: AlertSettings = {
-  emailEnabled: true,
-  emailAddress: "aarav.mehta@example.com",
-  telegramEnabled: true,
-  telegramChatId: "@aarav_jobpulse_alerts",
+  emailEnabled: false,
+  emailAddress: "",
+  telegramEnabled: false,
+  telegramChatId: "",
   alertDaysBeforeExpiry: 5,
   alertOnFailure: true,
 };
