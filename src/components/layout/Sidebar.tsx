@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { SessionBadge } from "@/components/layout/SessionBadge";
+import { JobPulseLogo } from "@/components/ui/JobPulseLogo";
 
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -45,17 +46,10 @@ export function Sidebar({
       <div className="h-14 px-4 border-b border-zinc-100 flex items-center justify-between gap-2 shrink-0">
         <Link
           href="/"
-          className="flex items-center gap-2.5 min-w-0"
+          className="flex items-center min-w-0"
           onClick={onCloseMobile}
         >
-          <div className="h-7 w-7 rounded-lg bg-[#0A66C2] text-white flex items-center justify-center font-bold text-xs tracking-tight shrink-0 shadow-xs">
-            JP
-          </div>
-          {!isCollapsed && (
-            <span className="font-semibold text-sm tracking-tight text-[#09090B] truncate">
-              JobPulse
-            </span>
-          )}
+          <JobPulseLogo size="sm" showWordmark={!isCollapsed} />
         </Link>
         <button
           type="button"

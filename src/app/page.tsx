@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { LinkedInIcon } from "@/components/ui/LinkedInIcon";
+import { JobPulseLogo } from "@/components/ui/JobPulseLogo";
 import { LinkedInPostPreview } from "@/components/dashboard/LinkedInPostPreview";
 import { useAutomator } from "@/context/automator-context";
 
@@ -22,13 +23,8 @@ export default function LandingPage() {
       {/* Minimalist sticky header */}
       <header className="sticky top-0 z-30 border-b border-zinc-200/80 backdrop-blur-md bg-white/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="h-7 w-7 rounded-lg bg-[#0A66C2] text-white flex items-center justify-center font-bold text-xs tracking-tight shadow-xs">
-              JP
-            </div>
-            <span className="font-semibold text-sm tracking-tight">
-              JobPulse
-            </span>
+          <Link href="/" className="flex items-center">
+            <JobPulseLogo size="sm" showWordmark />
           </Link>
           <div className="flex items-center gap-3">
             <Link
