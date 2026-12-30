@@ -218,6 +218,139 @@ async function fetchLinkedInIndiaJobs(query: string): Promise<JobOpening[]> {
   return jobs;
 }
 
+async function fetchInternshalaIndiaJobs(query: string): Promise<JobOpening[]> {
+  const slug = query
+    ? `${query.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-jobs`
+    : "software-development-jobs";
+  const html = await fetchTextWithTimeout(`https://internshala.com/jobs/${slug}/`);
+  if (!html) return [];
+
+  const jobs: JobOpening[] = [];
+  const cardBlocks = html.split('class="individual_internship').slice(1, 10);
+
+  for (const block of cardBlocks) {
+    const titleMatch = block.match(/class="job-title-href"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i) ||
+      block.match(/href="(\/job\/detail\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    const companyMatch = block.match(/class="company-name"[^>]*>([\s\S]*?)<\/p>/i);
+    const locMatch = block.match(/class="locations"[^>]*>[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i);
+    const salaryMatch = block.match(/class="desktop-text"[^>]*>([\s\S]*?)<\/span>/i);
+
+    if (titleMatch && companyMatch) {
+      const path = titleMatch[1].startsWith("http")
+        ? titleMatch[1]
+        : `https://internshala.com${titleMatch[1]}`;
+      const title = titleMatch[2].replace(/<[^>]+>/g, "").trim();
+      const company = companyMatch[1].replace(/<[^>]+>/g, "").trim();
+      const loc = locMatch ? locMatch[1].replace(/<[^>]+>/g, "").trim() : "India";
+      const salary = salaryMatch
+        ? salaryMatch[1].replace(/<[^>]+>/g, "").trim()
+        : "₹6+ LPA";
+
+      if (title && company && meetsMinCompensation50kInr(salary)) {
+        jobs.push({
+          id: `is_${Buffer.from(path).toString("base64").slice(0, 14)}`,
+          title,
+          company,
+          companyLogoText: company.slice(0, 2).toUpperCase(),
+          platform: "Internshala",
+          location: loc,
+          workMode: loc.toLowerCase().includes("remote") || loc.toLowerCase().includes("work from home")
+            ? "Remote"
+            : "Hybrid",
+          compensation: salary,
+          experienceLevel: "Entry Level / Fresher",
+          skills: ["India", "Internshala"],
+          applyBy: new Date().toISOString().split("T")[0],
+          applyByLabel: "Active Today",
+          closingWithin48h: false,
+          applyUrl: path,
+          selectedForPost: false,
+          fetchedAt: new Date().toISOString(),
+        });
+      }
+    }
+  }
+  return jobs;
+}
+
+interface NaukriJobItem {
+  jobId: string;
+  title: string;
+  companyName: string;
+  jdURL: string;
+  placeholders?: { type: string; label: string }[];
+  tagsAndSkills?: string;
+  createdDate?: number;
+}
+
+async function fetchNaukriIndiaJobs(query: string): Promise<JobOpening[]> {
+  const q = encodeURIComponent(query || "software engineer");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
+  try {
+    const res = await fetch(
+      `https://www.naukri.com/jobapi/v3/search?noOfResults=12&urlType=search_by_keyword&searchType=adv&keyword=${q}&location=india&k=${q}&l=india&ctcFilter=6to10&ctcFilter=10to15`,
+      {
+        signal: controller.signal,
+        headers: {
+          appid: "109",
+          systemid: "Naukri",
+          Accept: "application/json",
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        },
+        cache: "no-store",
+      }
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as { jobDetails?: NaukriJobItem[] };
+    if (!Array.isArray(data.jobDetails)) return [];
+
+    return data.jobDetails
+      .map((item) => {
+        const loc =
+          item.placeholders?.find((p) => p.type === "location")?.label || "India";
+        const salary =
+          item.placeholders?.find((p) => p.type === "salary")?.label ||
+          "₹6+ LPA";
+        const posted = item.createdDate
+          ? new Date(item.createdDate).toISOString().split("T")[0]
+          : new Date().toISOString().split("T")[0];
+        const applyUrl = item.jdURL.startsWith("http")
+          ? item.jdURL
+          : `https://www.naukri.com${item.jdURL}`;
+
+        return {
+          id: `naukri_${item.jobId}`,
+          title: item.title,
+          company: item.companyName,
+          companyLogoText: item.companyName.slice(0, 2).toUpperCase(),
+          platform: "Naukri" as const,
+          location: loc,
+          workMode: loc.toLowerCase().includes("remote")
+            ? ("Remote" as const)
+            : ("Hybrid" as const),
+          compensation: salary === "Not disclosed" ? "₹6+ LPA (Naukri)" : salary,
+          experienceLevel: "Entry Level / Fresher" as const,
+          skills: item.tagsAndSkills
+            ? item.tagsAndSkills.split(",").slice(0, 3).map((s) => s.trim())
+            : ["India", "Naukri"],
+          applyBy: posted,
+          applyByLabel: `Posted ${formatShortDate(posted)}`,
+          closingWithin48h: false,
+          applyUrl,
+          selectedForPost: false,
+          fetchedAt: new Date().toISOString(),
+        };
+      })
+      .filter((j) => meetsMinCompensation50kInr(j.compensation));
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function isTechOrInternRole(title: string): boolean {
   const t = title.toLowerCase();
   return (
@@ -627,6 +760,30 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
     }
   })();
 
+  // 9. Internshala India jobs (₹6+ LPA / ₹50k+/mo)
+  const internshalaPromise = (async () => {
+    const isJobs = await fetchInternshalaIndiaJobs(query);
+    if (isJobs.length > 0) {
+      rawScannedCount += isJobs.length;
+      isJobs.forEach((j) => {
+        companySet.add(j.company);
+        results.push(j);
+      });
+    }
+  })();
+
+  // 10. Naukri India jobs (ctcFilter 6-15+ LPA)
+  const naukriPromise = (async () => {
+    const nkJobs = await fetchNaukriIndiaJobs(query);
+    if (nkJobs.length > 0) {
+      rawScannedCount += nkJobs.length;
+      nkJobs.forEach((j) => {
+        companySet.add(j.company);
+        results.push(j);
+      });
+    }
+  })();
+
   await Promise.allSettled([
     ...ghPromises,
     ...leverPromises,
@@ -636,6 +793,8 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
     jobicyPromise,
     musePromise,
     linkedInPromise,
+    internshalaPromise,
+    naukriPromise,
   ]);
 
   // Dedupe & rank: prioritize India-located & India-eligible startups first
