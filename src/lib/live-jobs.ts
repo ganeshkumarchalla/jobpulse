@@ -237,7 +237,7 @@ async function fetchLinkedInJobs(
           platform: "LinkedIn",
           location: loc,
           workMode: loc.toLowerCase().includes("remote") ? "Remote" : "Hybrid",
-          compensation: "₹50k+/mo tier",
+          compensation: "See Official Listing",
           experienceLevel: title.toLowerCase().includes("intern")
             ? "Internship"
             : "Entry Level / Fresher",
@@ -537,7 +537,7 @@ export async function fetchLiveOfficialAtsJobs(
         .toLowerCase()
         .includes(query);
     });
-    matching.slice(0, 2).forEach((item) => {
+    matching.slice(0, 5).forEach((item) => {
       const loc = item.location?.name || "Global / Remote";
       const isRemote = loc.toLowerCase().includes("remote");
       const isIndia = /india|bengaluru|bangalore|hyderabad|mumbai|pune|delhi/i.test(
@@ -556,7 +556,7 @@ export async function fetchLiveOfficialAtsJobs(
             : "Direct ATS",
         location: loc,
         workMode: isRemote ? "Remote" : "Hybrid",
-        compensation: "Official Career Page (₹50k+/mo tier)",
+        compensation: "See Official Listing",
         experienceLevel: item.title.toLowerCase().includes("intern")
           ? "Internship"
           : "Associate 1-3 yrs",
@@ -586,7 +586,7 @@ export async function fetchLiveOfficialAtsJobs(
         .toLowerCase()
         .includes(query);
     });
-    matching.slice(0, 2).forEach((item) => {
+    matching.slice(0, 5).forEach((item) => {
       const loc = item.categories?.location || "Remote";
       const isRemote = loc.toLowerCase().includes("remote");
       const isIndia = /india|bengaluru|bangalore|hyderabad|mumbai|pune/i.test(loc);
@@ -601,7 +601,7 @@ export async function fetchLiveOfficialAtsJobs(
         platform: isIndia ? "Naukri" : "Direct ATS",
         location: loc,
         workMode: isRemote ? "Remote" : "Hybrid",
-        compensation: "Official Career Page (₹50k+/mo tier)",
+        compensation: "See Official Listing",
         experienceLevel: item.text.toLowerCase().includes("intern")
           ? "Internship"
           : "Associate 1-3 yrs",
@@ -631,7 +631,7 @@ export async function fetchLiveOfficialAtsJobs(
         .toLowerCase()
         .includes(query);
     });
-    matching.slice(0, 2).forEach((item) => {
+    matching.slice(0, 5).forEach((item) => {
       const loc = item.location || (item.isRemote ? "Remote" : "Hybrid");
       const posted = item.publishedAt?.split("T")[0] || "2026-12-30";
       results.push({
@@ -642,7 +642,7 @@ export async function fetchLiveOfficialAtsJobs(
         platform: "Direct ATS",
         location: loc,
         workMode: item.isRemote ? "Remote" : "Hybrid",
-        compensation: "Official Career Page (₹50k+/mo tier)",
+        compensation: "See Official Listing",
         experienceLevel: item.title.toLowerCase().includes("intern")
           ? "Internship"
           : "Associate 1-3 yrs",
@@ -732,7 +732,7 @@ export async function fetchLiveOfficialAtsJobs(
             : "Direct ATS",
           location: item.location || "Remote",
           workMode: item.remote ? "Remote" : "Hybrid",
-          compensation: "₹50k+/mo tier (Global Tech)",
+          compensation: "See Official Listing",
           experienceLevel: item.title.toLowerCase().includes("intern")
             ? "Internship"
             : "Entry Level / Fresher",
@@ -775,7 +775,7 @@ export async function fetchLiveOfficialAtsJobs(
               ).toLocaleString()}–${Number(
                 item.annualSalaryMax
               ).toLocaleString()}/yr`
-            : "₹50k+/mo tier";
+            : "See Official Listing";
         const posted = item.pubDate?.split("T")[0] || "2026-12-30";
         results.push({
           id: `jobicy_${item.id}`,
@@ -832,7 +832,7 @@ export async function fetchLiveOfficialAtsJobs(
           platform: "Naukri",
           location: loc,
           workMode: isRemote ? "Remote" : "Hybrid",
-          compensation: "₹50k+/mo tier",
+          compensation: "See Official Listing",
           experienceLevel: lvl.toLowerCase().includes("intern")
             ? "Internship"
             : lvl.toLowerCase().includes("entry")
@@ -915,7 +915,7 @@ export async function fetchLiveOfficialAtsJobs(
         const comp =
           item.minSalary && item.maxSalary
             ? `${item.currency || "$"}${item.minSalary.toLocaleString()}–${item.maxSalary.toLocaleString()}/yr`
-            : "₹50k+/mo tier (Global)";
+            : "See Official Listing";
         const posted = item.pubDate
           ? new Date(item.pubDate * 1000).toISOString().split("T")[0]
           : new Date().toISOString().split("T")[0];
@@ -967,7 +967,7 @@ export async function fetchLiveOfficialAtsJobs(
         const comp =
           item.salary_min && item.salary_max
             ? `$${item.salary_min.toLocaleString()}–$${item.salary_max.toLocaleString()}/yr`
-            : "₹50k+/mo tier (Global)";
+            : "See Official Listing";
         const posted = item.date?.split("T")[0] || new Date().toISOString().split("T")[0];
         results.push({
           id: `rok_${item.id}`,
