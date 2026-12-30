@@ -75,6 +75,7 @@ interface MuseJob {
   refs: { landing_page: string };
 }
 
+// Indian startups & mid-size tech companies + India-eligible global ATS boards
 const GREENHOUSE_BOARDS = [
   { slug: "razorpay", company: "Razorpay", logo: "RZ" },
   { slug: "groww", company: "Groww", logo: "GW" },
@@ -82,14 +83,17 @@ const GREENHOUSE_BOARDS = [
   { slug: "swiggy", company: "Swiggy", logo: "SW" },
   { slug: "smallcase", company: "smallcase", logo: "SC" },
   { slug: "sprinto", company: "Sprinto", logo: "SP" },
+  { slug: "chargebee", company: "Chargebee", logo: "CB" },
+  { slug: "hasura", company: "Hasura", logo: "HS" },
+  { slug: "clevertap", company: "CleverTap", logo: "CT" },
+  { slug: "moengage", company: "MoEngage", logo: "ME" },
+  { slug: "hackerrank", company: "HackerRank", logo: "HR" },
+  { slug: "innovaccer", company: "Innovaccer", logo: "IN" },
+  { slug: "observeai", company: "Observe.AI", logo: "OA" },
+  { slug: "phonepe", company: "PhonePe", logo: "PP" },
+  { slug: "urbancompany", company: "Urban Company", logo: "UC" },
   { slug: "airbyte", company: "Airbyte", logo: "AB" },
-  { slug: "stripe", company: "Stripe", logo: "ST" },
-  { slug: "figma", company: "Figma", logo: "FG" },
   { slug: "cloudflare", company: "Cloudflare", logo: "CF" },
-  { slug: "databricks", company: "Databricks", logo: "DB" },
-  { slug: "anthropic", company: "Anthropic", logo: "AN" },
-  { slug: "notion", company: "Notion", logo: "NT" },
-  { slug: "scale", company: "Scale AI", logo: "SA" },
 ];
 
 const LEVER_BOARDS = [
@@ -97,7 +101,11 @@ const LEVER_BOARDS = [
   { slug: "atlassian", company: "Atlassian", logo: "AT" },
   { slug: "meesho", company: "Meesho", logo: "MS" },
   { slug: "cred", company: "CRED", logo: "CR" },
-  { slug: "plaid", company: "Plaid", logo: "PL" },
+  { slug: "juspay", company: "Juspay", logo: "JP" },
+  { slug: "khatabook", company: "Khatabook", logo: "KB" },
+  { slug: "slice", company: "Slice", logo: "SL" },
+  { slug: "cars24", company: "CARS24", logo: "C2" },
+  { slug: "shipsy", company: "Shipsy", logo: "SH" },
 ];
 
 const ASHBY_BOARDS = [
@@ -109,7 +117,6 @@ const ASHBY_BOARDS = [
   { slug: "cal", company: "Cal.com", logo: "CL" },
   { slug: "dub", company: "Dub", logo: "DB" },
   { slug: "raycast", company: "Raycast", logo: "RC" },
-  { slug: "ramp", company: "Ramp", logo: "RM" },
 ];
 
 function formatShortDate(isoDate?: string): string {
@@ -544,11 +551,24 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
     musePromise,
   ]);
 
-  // Dedupe & rank by impression + compensation signal
+  // Dedupe & rank: prioritize India-located & India-eligible startups first
+  const isIndiaJob = (j: JobOpening) =>
+    /india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|noida|gurugram|chennai|worldwide|anywhere|apac/i.test(
+      `${j.location} ${j.skills.join(" ")}`
+    );
+
   const deduped = Array.from(
     new Map(results.map((j) => [`${j.title}-${j.company}`, j])).values()
   )
-    .sort((a, b) => scoreJobForImpressions(b) - scoreJobForImpressions(a))
+    .sort((a, b) => {
+      const aIndia = isIndiaJob(a) ? 50 : 0;
+      const bIndia = isIndiaJob(b) ? 50 : 0;
+      return (
+        bIndia +
+        scoreJobForImpressions(b) -
+        (aIndia + scoreJobForImpressions(a))
+      );
+    })
     .map((job, idx) => ({
       ...job,
       selectedForPost: idx < 5,
