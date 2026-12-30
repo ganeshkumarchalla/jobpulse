@@ -66,11 +66,7 @@ export function generateLinkedInPost(
   const dateLabel = formatCurrentDigestDate();
   const hook = config.openingHook.replace("{date}", dateLabel);
   const autoSeoTags = generateDailyReachHashtags(selected);
-  const hashtagLine = Array.from(
-    new Set([...config.hashtags, ...autoSeoTags])
-  )
-    .slice(0, 6)
-    .join(" ");
+  const hashtagLine = autoSeoTags.join(" ");
   const digestUrl = `https://jobpulse-flax.vercel.app/u/${username}/today`;
 
   if (selected.length === 0) {
