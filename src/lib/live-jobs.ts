@@ -574,7 +574,7 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
           j.salary.trim().length > 0 &&
           meetsMinCompensation50kInr(j.salary)
       )
-      .slice(0, 12)
+      .slice(0, 25)
       .forEach((item) => {
         const posted = item.publication_date?.split("T")[0] || "2026-12-30";
         results.push({
@@ -616,7 +616,7 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
           .toLowerCase()
           .includes(query);
       })
-      .slice(0, 8)
+      .slice(0, 18)
       .forEach((item) => {
         const posted = new Date(item.created_at * 1000)
           .toISOString()
@@ -665,7 +665,7 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
           : "";
         return meetsMinCompensation50kInr(salStr);
       })
-      .slice(0, 8)
+      .slice(0, 18)
       .forEach((item) => {
         const comp =
           item.annualSalaryMin && item.annualSalaryMax
@@ -715,7 +715,7 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
           ? `${j.name} ${j.company?.name || ""}`.toLowerCase().includes(query)
           : true
       )
-      .slice(0, 6)
+      .slice(0, 15)
       .forEach((item) => {
         const loc = item.locations?.[0]?.name || "Flexible / Remote";
         const isRemote = loc.toLowerCase().includes("remote");

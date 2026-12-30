@@ -39,27 +39,57 @@ export function PublicDigestClient({
   const [platformFilter, setPlatformFilter] = React.useState<
     "All" | PlatformSource
   >("All");
+  const [regionFilter, setRegionFilter] = React.useState<
+    "All World" | "India" | "Remote" | "Global"
+  >("All World");
+  const [searchQuery, setSearchQuery] = React.useState("");
   const [copied, setCopied] = React.useState(false);
 
-  const featuredJobs = React.useMemo(() => {
-    const selected = jobs.filter((j) => j.selectedForPost);
-    return selected.length > 0 ? selected : jobs;
-  }, [jobs]);
+  // Show ALL scanned jobs across the world on the daily directory page
+  const allJobs = jobs;
 
   const upcomingDates = React.useMemo(
-    () => featuredJobs.filter((j) => Boolean(j.interviewLabel)),
-    [featuredJobs]
+    () => allJobs.filter((j) => Boolean(j.interviewLabel)),
+    [allJobs]
   );
 
   const visibleJobs = React.useMemo(() => {
-    if (platformFilter === "All") return featuredJobs;
-    return featuredJobs.filter((j) => j.platform === platformFilter);
-  }, [featuredJobs, platformFilter]);
+    const q = searchQuery.trim().toLowerCase();
+    return allJobs.filter((j) => {
+      if (platformFilter !== "All" && j.platform !== platformFilter) {
+        return false;
+      }
+      if (regionFilter === "India") {
+        if (
+          !/india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|noida|gurugram|chennai/i.test(
+            `${j.location} ${j.skills.join(" ")}`
+          )
+        ) {
+          return false;
+        }
+      } else if (regionFilter === "Remote") {
+        if (j.workMode !== "Remote") return false;
+      } else if (regionFilter === "Global") {
+        if (
+          /india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|noida|gurugram|chennai/i.test(
+            j.location
+          )
+        ) {
+          return false;
+        }
+      }
+      if (q) {
+        const haystack = `${j.title} ${j.company} ${j.location} ${j.skills.join(" ")}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allJobs, platformFilter, regionFilter, searchQuery]);
 
-  const platforms = Array.from(new Set(featuredJobs.map((j) => j.platform)));
+  const platforms = Array.from(new Set(allJobs.map((j) => j.platform)));
   const dailyKeywords = React.useMemo(
-    () => generateDailySeoKeywords(featuredJobs).slice(0, 8),
-    [featuredJobs]
+    () => generateDailySeoKeywords(allJobs.slice(0, 10)).slice(0, 8),
+    [allJobs]
   );
 
   const handleCopyUrl = async () => {
@@ -162,10 +192,10 @@ export function PublicDigestClient({
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#09090B] dark:text-[#eef4ff]">
-              {curatorName} — Today&apos;s Job Links
+              {curatorName} — Today&apos;s World Job Links
             </h1>
             <p className="text-xs sm:text-sm text-[#52525B] dark:text-[#a8bbe0] mt-1 max-w-md mx-auto leading-relaxed">
-              {featuredJobs.length} verified tech openings &amp; interview dates curated daily across {platforms.join(", ")}.
+              {allJobs.length} live openings across India &amp; the world ({platforms.join(", ") || "Official ATS"}).
             </p>
           </div>
         </section>
@@ -197,22 +227,50 @@ export function PublicDigestClient({
           </section>
         )}
 
-        {/* Platform Filter Pills */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {(["All", ...platforms] as const).map((plat) => (
-            <button
-              key={plat}
-              type="button"
-              onClick={() => setPlatformFilter(plat)}
-              className={`apple-press px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
-                platformFilter === plat
-                  ? "bg-[#09090B] dark:bg-white text-white dark:text-[#080d1a] border-[#09090B] dark:border-white"
-                  : "bg-white dark:bg-white/[0.05] text-[#52525B] dark:text-[#a8bbe0] border-zinc-200 dark:border-white/[0.14] hover:bg-zinc-50 dark:hover:bg-white/[0.1]"
-              }`}
-            >
-              {plat}
-            </button>
-          ))}
+        {/* Search + Region + Platform Filters */}
+        <div className="space-y-3">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search all world jobs by role, company, country, or skill..."
+            aria-label="Search all world jobs"
+            className="w-full h-10 px-4 rounded-full border border-zinc-200 dark:border-white/[0.14] bg-white dark:bg-white/[0.05] text-xs sm:text-sm text-[#09090B] dark:text-[#eef4ff] placeholder:text-[#71717A] dark:placeholder:text-[#6e85b0] focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/30"
+          />
+
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {(["All World", "India", "Remote", "Global"] as const).map(
+              (region) => (
+                <button
+                  key={region}
+                  type="button"
+                  onClick={() => setRegionFilter(region)}
+                  className={`apple-press whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                    regionFilter === region
+                      ? "bg-[#0A66C2] text-white border-[#0A66C2]"
+                      : "bg-white dark:bg-white/[0.05] text-[#52525B] dark:text-[#a8bbe0] border-zinc-200 dark:border-white/[0.14] hover:bg-zinc-50 dark:hover:bg-white/[0.1]"
+                  }`}
+                >
+                  {region}
+                </button>
+              )
+            )}
+            <span className="text-zinc-300 dark:text-white/20 mx-1">|</span>
+            {(["All", ...platforms] as const).map((plat) => (
+              <button
+                key={plat}
+                type="button"
+                onClick={() => setPlatformFilter(plat)}
+                className={`apple-press whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                  platformFilter === plat
+                    ? "bg-[#09090B] dark:bg-white text-white dark:text-[#080d1a] border-[#09090B] dark:border-white"
+                    : "bg-white dark:bg-white/[0.05] text-[#52525B] dark:text-[#a8bbe0] border-zinc-200 dark:border-white/[0.14] hover:bg-zinc-50 dark:hover:bg-white/[0.1]"
+                }`}
+              >
+                {plat}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Classical Link-App Stack of Clickable Job Cards */}
