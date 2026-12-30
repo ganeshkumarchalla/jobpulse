@@ -76,8 +76,18 @@ export default function HistoryPage() {
       </div>
 
       {/* Logs list */}
-      <div className="bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.09] rounded-2xl shadow-xs divide-y divide-zinc-100 dark:divide-white/[0.07] overflow-hidden">
-        {filteredLogs.map((log, idx) => (
+      {filteredLogs.length === 0 ? (
+        <div className="stagger-in liquid-glass bg-white dark:bg-transparent border border-zinc-200/80 dark:border-white/[0.14] rounded-[26px] p-12 text-center shadow-xs">
+          <p className="text-sm font-semibold text-[#09090B] dark:text-[#eef4ff]">
+            No publish logs yet
+          </p>
+          <p className="text-xs text-[#71717A] dark:text-[#a8bbe0] mt-1">
+            Publish your first digest from Overview or wait for the 8:00 AM IST daily run.
+          </p>
+        </div>
+      ) : (
+        <div className="bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.09] rounded-2xl shadow-xs divide-y divide-zinc-100 dark:divide-white/[0.07] overflow-hidden">
+          {filteredLogs.map((log, idx) => (
           <div
             key={log.id}
             style={{ "--stagger": Math.min(idx + 1, 8) } as React.CSSProperties}
@@ -139,7 +149,8 @@ export default function HistoryPage() {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
 
       {/* Preview Post Slide-over Drawer */}
       <SlideOverDrawer

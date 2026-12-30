@@ -79,9 +79,9 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
     )
   );
   const [lastSyncedLabel, setLastSyncedLabel] = React.useState(
-    "Last fetched today at 6:30 AM IST"
+    "Fetching live openings..."
   );
-  const [isSyncing, setIsSyncing] = React.useState(false);
+  const [isSyncing, setIsSyncing] = React.useState(true);
   const [isPublishing, setIsPublishing] = React.useState(false);
   const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
 
@@ -103,10 +103,11 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     let active = true;
+    setIsSyncing(true);
     fetch("/api/jobs/search")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!active || !data || !Array.isArray(data.jobs) || data.jobs.length === 0) {
+        if (!active || !data || !Array.isArray(data.jobs)) {
           return;
         }
         setJobs(data.jobs);
@@ -115,7 +116,10 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
           `Synced live (${data.totalCount} real jobs from ${data.source})`
         );
       })
-      .catch(() => null);
+      .catch(() => null)
+      .finally(() => {
+        if (active) setIsSyncing(false);
+      });
     return () => {
       active = false;
     };
