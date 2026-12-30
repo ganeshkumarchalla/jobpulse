@@ -256,57 +256,95 @@ async function fetchLinkedInJobs(
 }
 
 async function fetchInternshalaIndiaJobs(query: string): Promise<JobOpening[]> {
-  const slug = query
+  const jobSlug = query
     ? `${query.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-jobs`
     : "software-development-jobs";
-  const html = await fetchTextWithTimeout(`https://internshala.com/jobs/${slug}/`);
-  if (!html) return [];
+  const internSlug = query
+    ? `${query.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-internship`
+    : "computer-science-internship";
+
+  const [jobsHtml, internshipsHtml, wfhHtml] = await Promise.all([
+    fetchTextWithTimeout(`https://internshala.com/jobs/${jobSlug}/`),
+    fetchTextWithTimeout(`https://internshala.com/internships/${internSlug}/`),
+    fetchTextWithTimeout(
+      "https://internshala.com/internships/work-from-home-software-development-internships/"
+    ),
+  ]);
 
   const jobs: JobOpening[] = [];
-  const cardBlocks = html.split('class="individual_internship').slice(1, 10);
+  const parseBlocks = (html: string | null, isInternship: boolean) => {
+    if (!html) return;
+    const cardBlocks = html.split('class="individual_internship').slice(1, 12);
+    for (const block of cardBlocks) {
+      const titleMatch =
+        block.match(
+          /class="job-title-href"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i
+        ) ||
+        block.match(
+          /href="(\/(?:job|internship)\/detail\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i
+        );
+      const companyMatch = block.match(
+        /class="company-name"[^>]*>([\s\S]*?)<\/p>/i
+      );
+      const locMatch = block.match(
+        /class="locations"[^>]*>[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i
+      );
+      const salaryMatch = block.match(
+        /class="(?:desktop-text|stipend)"[^>]*>([\s\S]*?)<\/span>/i
+      );
 
-  for (const block of cardBlocks) {
-    const titleMatch = block.match(/class="job-title-href"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i) ||
-      block.match(/href="(\/job\/detail\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-    const companyMatch = block.match(/class="company-name"[^>]*>([\s\S]*?)<\/p>/i);
-    const locMatch = block.match(/class="locations"[^>]*>[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i);
-    const salaryMatch = block.match(/class="desktop-text"[^>]*>([\s\S]*?)<\/span>/i);
+      if (titleMatch && companyMatch) {
+        const path = titleMatch[1].startsWith("http")
+          ? titleMatch[1]
+          : `https://internshala.com${titleMatch[1]}`;
+        const title = titleMatch[2].replace(/<[^>]+>/g, "").trim();
+        const company = companyMatch[1].replace(/<[^>]+>/g, "").trim();
+        const loc = locMatch
+          ? locMatch[1].replace(/<[^>]+>/g, "").trim()
+          : "India";
+        const salary = salaryMatch
+          ? salaryMatch[1].replace(/<[^>]+>/g, "").trim()
+          : isInternship
+            ? "Paid Internship"
+            : "₹6+ LPA";
 
-    if (titleMatch && companyMatch) {
-      const path = titleMatch[1].startsWith("http")
-        ? titleMatch[1]
-        : `https://internshala.com${titleMatch[1]}`;
-      const title = titleMatch[2].replace(/<[^>]+>/g, "").trim();
-      const company = companyMatch[1].replace(/<[^>]+>/g, "").trim();
-      const loc = locMatch ? locMatch[1].replace(/<[^>]+>/g, "").trim() : "India";
-      const salary = salaryMatch
-        ? salaryMatch[1].replace(/<[^>]+>/g, "").trim()
-        : "₹6+ LPA";
-
-      if (title && company && meetsMinCompensation50kInr(salary)) {
-        jobs.push({
-          id: `is_${Buffer.from(path).toString("base64").slice(0, 14)}`,
-          title,
-          company,
-          companyLogoText: company.slice(0, 2).toUpperCase(),
-          platform: "Internshala",
-          location: loc,
-          workMode: loc.toLowerCase().includes("remote") || loc.toLowerCase().includes("work from home")
-            ? "Remote"
-            : "Hybrid",
-          compensation: salary,
-          experienceLevel: "Entry Level / Fresher",
-          skills: ["India", "Internshala"],
-          applyBy: new Date().toISOString().split("T")[0],
-          applyByLabel: "Active Today",
-          closingWithin48h: false,
-          applyUrl: path,
-          selectedForPost: false,
-          fetchedAt: new Date().toISOString(),
-        });
+        if (
+          title &&
+          company &&
+          (isInternship || meetsMinCompensation50kInr(salary))
+        ) {
+          jobs.push({
+            id: `is_${Buffer.from(path).toString("base64").slice(0, 14)}`,
+            title,
+            company,
+            companyLogoText: company.slice(0, 2).toUpperCase(),
+            platform: "Internshala",
+            location: loc,
+            workMode:
+              loc.toLowerCase().includes("remote") ||
+              loc.toLowerCase().includes("work from home")
+                ? "Remote"
+                : "Hybrid",
+            compensation: salary,
+            experienceLevel: isInternship
+              ? "Internship"
+              : "Entry Level / Fresher",
+            skills: ["India", "Internshala", isInternship ? "Internship" : "Full-Time"],
+            applyBy: new Date().toISOString().split("T")[0],
+            applyByLabel: "Active Today",
+            closingWithin48h: false,
+            applyUrl: path,
+            selectedForPost: false,
+            fetchedAt: new Date().toISOString(),
+          });
+        }
       }
     }
-  }
+  };
+
+  parseBlocks(jobsHtml, false);
+  parseBlocks(internshipsHtml, true);
+  parseBlocks(wfhHtml, true);
   return jobs;
 }
 
@@ -320,13 +358,16 @@ interface NaukriJobItem {
   createdDate?: number;
 }
 
-async function fetchNaukriIndiaJobs(query: string): Promise<JobOpening[]> {
-  const q = encodeURIComponent(query || "software engineer");
+async function fetchNaukriIndiaJobs(
+  query: string,
+  page = 1
+): Promise<JobOpening[]> {
+  const q = encodeURIComponent(query || "software developer");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 3500);
   try {
     const res = await fetch(
-      `https://www.naukri.com/jobapi/v3/search?noOfResults=12&urlType=search_by_keyword&searchType=adv&keyword=${q}&location=india&k=${q}&l=india&ctcFilter=6to10&ctcFilter=10to15`,
+      `https://www.naukri.com/jobapi/v3/search?noOfResults=20&pageNo=${page}&urlType=search_by_keyword&searchType=adv&keyword=${q}&location=india&k=${q}&l=india`,
       {
         signal: controller.signal,
         headers: {
@@ -836,9 +877,9 @@ export async function fetchLiveOfficialAtsJobs(
     }
   })();
 
-  // 10. Naukri India jobs (ctcFilter 6-15+ LPA)
+  // 10. Naukri India jobs
   const naukriPromise = (async () => {
-    const nkJobs = await fetchNaukriIndiaJobs(query);
+    const nkJobs = await fetchNaukriIndiaJobs(query, page);
     if (nkJobs.length > 0) {
       rawScannedCount += nkJobs.length;
       nkJobs.forEach((j) => {
