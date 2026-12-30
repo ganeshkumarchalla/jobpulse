@@ -1,0 +1,489 @@
+"use client";
+
+import * as React from "react";
+import {
+  AlertSettings,
+  AutomationMode,
+  JobOpening,
+  LinkedInSession,
+  PostFormat,
+  PostScheduleConfig,
+  PublishedPostLog,
+  ToastMessage,
+} from "@/types/automator";
+import {
+  INITIAL_ALERT_SETTINGS,
+  INITIAL_JOBS,
+  INITIAL_PUBLISH_LOGS,
+  INITIAL_SCHEDULE_CONFIG,
+  INITIAL_SESSION,
+} from "@/lib/mock-data";
+import {
+  generateLinkedInPost,
+  selectBestJobsForCharacterLimit,
+} from "@/lib/post-formatter";
+import { ToastContainer } from "@/components/ui/Toast";
+
+interface AutomatorContextValue {
+  session: LinkedInSession;
+  jobs: JobOpening[];
+  config: PostScheduleConfig;
+  logs: PublishedPostLog[];
+  alertSettings: AlertSettings;
+  draftText: string;
+  lastSyncedLabel: string;
+  isSyncing: boolean;
+  isPublishing: boolean;
+  setDraftText: (text: string) => void;
+  setDemoSessionState: (state: "active" | "expired") => void;
+  refreshSession: () => void;
+  reconnectLinkedIn: () => void;
+  revokeSession: () => void;
+  toggleAutopilot: (enabled: boolean) => void;
+  setAutomationMode: (mode: AutomationMode) => void;
+  setPostFormat: (format: PostFormat) => void;
+  setIncludeShareableLink: (include: boolean) => void;
+  regenerateDraft: () => void;
+  saveDraft: () => void;
+  publishNow: () => Promise<void>;
+  toggleJobSelection: (jobId: string) => void;
+  autoFitBestJobs: () => void;
+  runManualSync: () => Promise<void>;
+  updateScheduleConfig: (next: PostScheduleConfig) => void;
+  updateAlertSettings: (next: AlertSettings) => void;
+  addToast: (toast: Omit<ToastMessage, "id">) => void;
+}
+
+const AutomatorContext = React.createContext<AutomatorContextValue | null>(null);
+
+export function AutomatorProvider({ children }: { children: React.ReactNode }) {
+  const [session, setSession] = React.useState<LinkedInSession>(INITIAL_SESSION);
+  const [jobs, setJobs] = React.useState<JobOpening[]>(INITIAL_JOBS);
+  const [config, setConfig] = React.useState<PostScheduleConfig>(
+    INITIAL_SCHEDULE_CONFIG
+  );
+  const [logs, setLogs] = React.useState<PublishedPostLog[]>(INITIAL_PUBLISH_LOGS);
+  const [alertSettings, setAlertSettings] = React.useState<AlertSettings>(
+    INITIAL_ALERT_SETTINGS
+  );
+  const [draftText, setDraftText] = React.useState<string>(() =>
+    generateLinkedInPost(
+      INITIAL_JOBS,
+      INITIAL_SCHEDULE_CONFIG,
+      INITIAL_SESSION.username
+    )
+  );
+  const [lastSyncedLabel, setLastSyncedLabel] = React.useState(
+    "Last fetched today at 6:30 AM IST"
+  );
+  const [isSyncing, setIsSyncing] = React.useState(false);
+  const [isPublishing, setIsPublishing] = React.useState(false);
+  const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
+
+  const dismissToast = React.useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const addToast = React.useCallback(
+    (toast: Omit<ToastMessage, "id">) => {
+      const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      setToasts((prev) => [...prev, { ...toast, id }]);
+      setTimeout(() => {
+        dismissToast(id);
+      }, 4200);
+    },
+    [dismissToast]
+  );
+
+  const setDemoSessionState = React.useCallback(
+    (state: "active" | "expired") => {
+      if (state === "active") {
+        setSession((prev) => ({
+          ...prev,
+          status: "active",
+          daysRemaining: 54,
+        }));
+        addToast({
+          title: "Demo Mode: Session Active",
+          description: "LinkedIn OAuth session is healthy (54 days remaining).",
+          variant: "info",
+        });
+      } else {
+        setSession((prev) => ({
+          ...prev,
+          status: "expired",
+          daysRemaining: 0,
+        }));
+        addToast({
+          title: "Demo Mode: Token Expired",
+          description: "Daily auto-posting is paused until LinkedIn is reconnected.",
+          variant: "error",
+        });
+      }
+    },
+    [addToast]
+  );
+
+  const refreshSession = React.useCallback(() => {
+    setSession((prev) => ({
+      ...prev,
+      status: "active",
+      daysRemaining: 60,
+    }));
+    addToast({
+      title: "LinkedIn session refreshed",
+      description: "Your persistent 60-day OAuth session window has been renewed.",
+      variant: "success",
+    });
+  }, [addToast]);
+
+  const reconnectLinkedIn = React.useCallback(() => {
+    setSession((prev) => ({
+      ...prev,
+      status: "active",
+      daysRemaining: 60,
+    }));
+    addToast({
+      title: "LinkedIn reconnected",
+      description: "60-day OAuth session restored. Daily auto-poster is active.",
+      variant: "success",
+    });
+  }, [addToast]);
+
+  const revokeSession = React.useCallback(() => {
+    setSession((prev) => ({
+      ...prev,
+      status: "expired",
+      daysRemaining: 0,
+    }));
+    setConfig((prev) => ({ ...prev, autopilotEnabled: false }));
+    addToast({
+      title: "LinkedIn session disconnected",
+      description: "OAuth token revoked and autopilot has been paused.",
+      variant: "info",
+    });
+  }, [addToast]);
+
+  const toggleAutopilot = React.useCallback(
+    (enabled: boolean) => {
+      setConfig((prev) => ({ ...prev, autopilotEnabled: enabled }));
+      addToast({
+        title: enabled ? "Daily Auto-Poster enabled" : "Daily Auto-Poster paused",
+        description: enabled
+          ? `Next digest scheduled for Tomorrow at ${config.postTime} AM IST.`
+          : "Scheduled daily publishing is paused until you turn it back on.",
+        variant: "info",
+      });
+    },
+    [addToast, config.postTime]
+  );
+
+  const setAutomationMode = React.useCallback(
+    (mode: AutomationMode) => {
+      setConfig((prev) => ({ ...prev, mode }));
+      addToast({
+        title:
+          mode === "full-autopilot"
+            ? "Switched to Full Autopilot"
+            : "Switched to Review First",
+        description:
+          mode === "full-autopilot"
+            ? "Posts will publish automatically at your scheduled time."
+            : "Drafts will queue at 7:00 AM IST for your approval.",
+        variant: "info",
+      });
+    },
+    [addToast]
+  );
+
+  const setPostFormat = React.useCallback(
+    (format: PostFormat) => {
+      setConfig((prev) => {
+        const nextConfig = { ...prev, postFormat: format };
+        setDraftText(generateLinkedInPost(jobs, nextConfig, session.username));
+        return nextConfig;
+      });
+    },
+    [jobs, session.username]
+  );
+
+  const setIncludeShareableLink = React.useCallback(
+    (include: boolean) => {
+      setConfig((prev) => {
+        const nextConfig = { ...prev, includeShareableLink: include };
+        setDraftText(generateLinkedInPost(jobs, nextConfig, session.username));
+        return nextConfig;
+      });
+    },
+    [jobs, session.username]
+  );
+
+  const regenerateDraft = React.useCallback(() => {
+    setDraftText(generateLinkedInPost(jobs, config, session.username));
+    addToast({
+      title: "Draft regenerated",
+      description: "Compiled from your latest selected jobs and template settings.",
+      variant: "info",
+    });
+  }, [jobs, config, session.username, addToast]);
+
+  const saveDraft = React.useCallback(() => {
+    addToast({
+      title: "Draft saved",
+      description: "Your edited post copy is queued for the next scheduled run.",
+      variant: "success",
+    });
+  }, [addToast]);
+
+  const toggleJobSelection = React.useCallback(
+    (jobId: string) => {
+      setJobs((prevJobs) => {
+        const nextJobs = prevJobs.map((job) =>
+          job.id === jobId
+            ? { ...job, selectedForPost: !job.selectedForPost }
+            : job
+        );
+        setDraftText(generateLinkedInPost(nextJobs, config, session.username));
+        return nextJobs;
+      });
+    },
+    [config, session.username]
+  );
+
+  const autoFitBestJobs = React.useCallback(() => {
+    const best = selectBestJobsForCharacterLimit(jobs, config, session.username);
+    const bestIds = new Set(best.map((j) => j.id));
+    const nextJobs = jobs.map((j) => ({
+      ...j,
+      selectedForPost: bestIds.has(j.id),
+    }));
+    setJobs(nextJobs);
+    const nextDraft = generateLinkedInPost(nextJobs, config, session.username);
+    setDraftText(nextDraft);
+    addToast({
+      title: "Auto-fitted best jobs for LinkedIn impressions",
+      description: `Selected ${best.length} top-scoring roles (${nextDraft.length.toLocaleString()} chars).`,
+      variant: "success",
+    });
+  }, [jobs, config, session.username, addToast]);
+
+  const runManualSync = React.useCallback(async () => {
+    setIsSyncing(true);
+    try {
+      const q = encodeURIComponent(config.targetRoles[0] || "developer");
+      const res = await fetch(`/api/jobs/search?q=${q}`);
+      if (res.ok) {
+        const data = (await res.json()) as {
+          jobs?: JobOpening[];
+          liveCount?: number;
+          source?: string;
+        };
+        if (Array.isArray(data.jobs) && data.jobs.length > 0) {
+          setJobs((prev) => {
+            const selectedMap = new Map(
+              prev.map((j) => [j.id, j.selectedForPost])
+            );
+            return data.jobs!.map((j) => ({
+              ...j,
+              selectedForPost: selectedMap.has(j.id)
+                ? Boolean(selectedMap.get(j.id))
+                : j.selectedForPost,
+            }));
+          });
+        }
+        setLastSyncedLabel("Last fetched just now from live internet + ATS boards");
+        addToast({
+          title: "Internet Job Radar synced",
+          description:
+            data.liveCount && data.liveCount > 0
+              ? `Fetched ${data.liveCount} new live internet roles + curated Indian & ATS boards.`
+              : "Scanned LinkedIn, Internshala, Naukri & Direct ATS boards — all openings up to date.",
+          variant: "success",
+        });
+      } else {
+        throw new Error("Sync failed");
+      }
+    } catch {
+      setLastSyncedLabel("Last fetched just now (curated boards)");
+      addToast({
+        title: "Job Radar synced (offline cache)",
+        description: "Updated from curated LinkedIn, Internshala & Naukri feeds.",
+        variant: "info",
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [config.targetRoles, addToast]);
+
+  const publishNow = React.useCallback(async () => {
+    if (session.status === "expired") {
+      addToast({
+        title: "Cannot publish — Session expired",
+        description: "Reconnect your LinkedIn account to resume posting.",
+        variant: "error",
+      });
+      return;
+    }
+    setIsPublishing(true);
+    try {
+      const res = await fetch("/api/linkedin/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          commentary: draftText,
+          sessionStatus: session.status,
+          personUrn: session.personUrn,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        linkedInUrl?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        addToast({
+          title: "Publish failed",
+          description: data.error || "Unable to publish to LinkedIn.",
+          variant: "error",
+        });
+        return;
+      }
+
+      const selectedJobs = jobs.filter((j) => j.selectedForPost);
+      const platforms = Array.from(new Set(selectedJobs.map((j) => j.platform)));
+      const interviewCount = selectedJobs.filter((j) =>
+        Boolean(j.interviewLabel)
+      ).length;
+
+      const newLog: PublishedPostLog = {
+        id: `log_${Date.now()}`,
+        publishedAt: new Date().toISOString(),
+        displayDateTime: "Dec 30, 2026 • Just now",
+        status: "Published",
+        platforms: platforms.length > 0 ? platforms : ["LinkedIn"],
+        jobsCount: selectedJobs.length,
+        interviewDatesCount: interviewCount,
+        commentary: draftText,
+        postFormat: config.postFormat,
+        linkedInUrl: data.linkedInUrl,
+        includedJobIds: selectedJobs.map((j) => j.id),
+      };
+
+      setLogs((prev) => [newLog, ...prev]);
+      addToast({
+        title: "Published to LinkedIn!",
+        description: `Shared ${selectedJobs.length} roles & ${interviewCount} interview dates (${draftText.length.toLocaleString()} chars).`,
+        variant: "success",
+      });
+    } catch {
+      addToast({
+        title: "Network error",
+        description: "Could not reach LinkedIn publish endpoint.",
+        variant: "error",
+      });
+    } finally {
+      setIsPublishing(false);
+    }
+  }, [session.status, session.personUrn, jobs, draftText, config.postFormat, addToast]);
+
+  const updateScheduleConfig = React.useCallback(
+    (next: PostScheduleConfig) => {
+      setConfig(next);
+      setDraftText(generateLinkedInPost(jobs, next, session.username));
+      addToast({
+        title: "Automation rules saved",
+        description: "Your target roles, sources, schedule, and post template are updated.",
+        variant: "success",
+      });
+    },
+    [jobs, session.username, addToast]
+  );
+
+  const updateAlertSettings = React.useCallback(
+    (next: AlertSettings) => {
+      setAlertSettings(next);
+      addToast({
+        title: "Alert preferences updated",
+        description: "Session expiry and failure notifications saved.",
+        variant: "success",
+      });
+    },
+    [addToast]
+  );
+
+  const value = React.useMemo<AutomatorContextValue>(
+    () => ({
+      session,
+      jobs,
+      config,
+      logs,
+      alertSettings,
+      draftText,
+      lastSyncedLabel,
+      isSyncing,
+      isPublishing,
+      setDraftText,
+      setDemoSessionState,
+      refreshSession,
+      reconnectLinkedIn,
+      revokeSession,
+      toggleAutopilot,
+      setAutomationMode,
+      setPostFormat,
+      setIncludeShareableLink,
+      regenerateDraft,
+      saveDraft,
+      publishNow,
+      toggleJobSelection,
+      autoFitBestJobs,
+      runManualSync,
+      updateScheduleConfig,
+      updateAlertSettings,
+      addToast,
+    }),
+    [
+      session,
+      jobs,
+      config,
+      logs,
+      alertSettings,
+      draftText,
+      lastSyncedLabel,
+      isSyncing,
+      isPublishing,
+      setDemoSessionState,
+      refreshSession,
+      reconnectLinkedIn,
+      revokeSession,
+      toggleAutopilot,
+      setAutomationMode,
+      setPostFormat,
+      setIncludeShareableLink,
+      regenerateDraft,
+      saveDraft,
+      publishNow,
+      toggleJobSelection,
+      autoFitBestJobs,
+      runManualSync,
+      updateScheduleConfig,
+      updateAlertSettings,
+      addToast,
+    ]
+  );
+
+  return (
+    <AutomatorContext.Provider value={value}>
+      {children}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+    </AutomatorContext.Provider>
+  );
+}
+
+export function useAutomator(): AutomatorContextValue {
+  const ctx = React.useContext(AutomatorContext);
+  if (!ctx) {
+    throw new Error("useAutomator must be used within AutomatorProvider");
+  }
+  return ctx;
+}

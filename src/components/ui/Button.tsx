@@ -1,0 +1,81 @@
+import * as React from "react";
+
+export interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: "primary" | "linkedin" | "secondary" | "ghost" | "danger";
+  size?: "sm" | "md" | "lg";
+  loading?: boolean;
+}
+
+const VARIANT_CLASSES: Record<NonNullable<ButtonProps["variant"]>, string> = {
+  primary:
+    "bg-[#09090B] text-white hover:bg-zinc-800 border border-transparent shadow-xs",
+  linkedin:
+    "bg-[#0A66C2] text-white hover:bg-[#004182] border border-transparent shadow-xs",
+  secondary:
+    "bg-white text-[#09090B] border border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300 shadow-xs",
+  ghost:
+    "bg-transparent text-[#52525B] hover:text-[#09090B] hover:bg-zinc-100 border border-transparent",
+  danger:
+    "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100",
+};
+
+const SIZE_CLASSES: Record<NonNullable<ButtonProps["size"]>, string> = {
+  sm: "h-8 px-3 text-xs rounded-lg gap-1.5",
+  md: "h-9 px-3.5 text-sm rounded-lg gap-2",
+  lg: "h-11 px-5 text-sm rounded-xl gap-2",
+};
+
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  (
+    {
+      className = "",
+      variant = "secondary",
+      size = "md",
+      loading = false,
+      disabled,
+      children,
+      type = "button",
+      ...props
+    },
+    ref
+  ) => {
+    const isDisabled = disabled || loading;
+
+    return (
+      <button
+        ref={ref}
+        type={type}
+        disabled={isDisabled}
+        className={`apple-press inline-flex items-center justify-center font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/40 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+        {...props}
+      >
+        {loading && (
+          <svg
+            className="h-3.5 w-3.5 animate-spin shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="3"
+            />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"
+            />
+          </svg>
+        )}
+        {children}
+      </button>
+    );
+  }
+);
+
+Button.displayName = "Button";

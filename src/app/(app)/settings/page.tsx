@@ -1,0 +1,240 @@
+"use client";
+
+import * as React from "react";
+import { ShieldCheck, Bell, Check, Unplug } from "lucide-react";
+import { useAutomator } from "@/context/automator-context";
+import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Switch } from "@/components/ui/Switch";
+import { LinkedInIcon } from "@/components/ui/LinkedInIcon";
+import { AlertSettings } from "@/types/automator";
+
+export default function SettingsPage() {
+  const {
+    session,
+    alertSettings,
+    reconnectLinkedIn,
+    revokeSession,
+    updateAlertSettings,
+  } = useAutomator();
+  const [alertsDraft, setAlertsDraft] =
+    React.useState<AlertSettings>(alertSettings);
+
+  React.useEffect(() => {
+    setAlertsDraft(alertSettings);
+  }, [alertSettings]);
+
+  const isExpired = session.status === "expired";
+
+  return (
+    <div className="space-y-6 max-w-4xl">
+      <div>
+        <h2 className="text-lg font-semibold text-[#09090B] tracking-tight">
+          Session &amp; Settings
+        </h2>
+        <p className="text-xs text-[#71717A] mt-0.5">
+          Manage your 60-day LinkedIn OAuth connection and expiry or failure alerts.
+        </p>
+      </div>
+
+      {/* 1. LinkedIn OAuth Connection Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-lg bg-[#0A66C2]/10 text-[#0A66C2] flex items-center justify-center">
+              <LinkedInIcon className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-[#09090B]">
+                LinkedIn OAuth Connection
+              </h3>
+              <p className="text-xs text-[#71717A]">
+                Persistent 60-day member social session
+              </p>
+            </div>
+          </div>
+          {isExpired ? (
+            <Badge variant="rose">Reconnect Required</Badge>
+          ) : (
+            <Badge variant="emerald" pulseDot>
+              Connected • {session.daysRemaining}d left
+            </Badge>
+          )}
+        </CardHeader>
+
+        <CardContent className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-zinc-50/70 border border-zinc-200/70 p-4 text-xs">
+            <div>
+              <span className="text-[#71717A] block">Connected Member</span>
+              <span className="font-semibold text-[#09090B] mt-0.5 block">
+                {session.name}
+              </span>
+            </div>
+            <div>
+              <span className="text-[#71717A] block">LinkedIn Person URN</span>
+              <code className="font-mono text-[#09090B] mt-0.5 block">
+                {session.personUrn}
+              </code>
+            </div>
+            <div>
+              <span className="text-[#71717A] block">Token Expiry Countdown</span>
+              <span className="font-semibold text-[#09090B] tabular-nums mt-0.5 block">
+                {isExpired
+                  ? "Expired (0 days remaining)"
+                  : `${session.daysRemaining} of ${session.totalDays} days remaining`}
+              </span>
+            </div>
+            <div>
+              <span className="text-[#71717A] block">Granted Scopes</span>
+              <div className="flex flex-wrap gap-1.5 mt-1">
+                {session.scopes.map((scope) => (
+                  <code
+                    key={scope}
+                    className="px-1.5 py-0.5 rounded bg-white border border-zinc-200 text-[11px] font-mono text-[#52525B]"
+                  >
+                    {scope}
+                  </code>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex items-center gap-2 text-xs text-[#52525B]">
+              <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+              <span>Tokens are encrypted at rest and never shared.</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                variant="linkedin"
+                size="sm"
+                onClick={reconnectLinkedIn}
+              >
+                <LinkedInIcon className="h-3.5 w-3.5" />
+                <span>Reconnect LinkedIn</span>
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={revokeSession}
+                disabled={isExpired}
+              >
+                <Unplug className="h-3.5 w-3.5" />
+                <span>Disconnect &amp; Revoke</span>
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 2. Session & Failure Alerts Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-lg bg-zinc-100 text-[#09090B] flex items-center justify-center">
+              <Bell className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-[#09090B]">
+                Session &amp; Failure Alerts
+              </h3>
+              <p className="text-xs text-[#71717A]">
+                Get notified 5 days before your 60-day LinkedIn session expires or if a scheduled post fails.
+              </p>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-5">
+          {/* Email Notifications */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold text-[#09090B]">
+                  Email Notifications
+                </p>
+                <p className="text-[11px] text-[#71717A]">
+                  Receive expiry warnings and daily failure summaries via email.
+                </p>
+              </div>
+              <Switch
+                size="sm"
+                checked={alertsDraft.emailEnabled}
+                ariaLabel="Toggle email notifications"
+                onCheckedChange={(emailEnabled) =>
+                  setAlertsDraft((prev) => ({ ...prev, emailEnabled }))
+                }
+              />
+            </div>
+
+            {alertsDraft.emailEnabled && (
+              <input
+                type="email"
+                value={alertsDraft.emailAddress}
+                onChange={(e) =>
+                  setAlertsDraft((prev) => ({
+                    ...prev,
+                    emailAddress: e.target.value,
+                  }))
+                }
+                aria-label="Notification email address"
+                className="w-full sm:max-w-md h-9 px-3.5 rounded-xl border border-zinc-200 bg-white text-xs sm:text-sm text-[#09090B] focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
+              />
+            )}
+          </div>
+
+          {/* Telegram Bot Notifications */}
+          <div className="space-y-2.5 pt-4 border-t border-zinc-100">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold text-[#09090B]">
+                  Telegram Bot Alerts
+                </p>
+                <p className="text-[11px] text-[#71717A]">
+                  Instant ping when your LinkedIn token needs renewal or a post is queued for review.
+                </p>
+              </div>
+              <Switch
+                size="sm"
+                checked={alertsDraft.telegramEnabled}
+                ariaLabel="Toggle Telegram bot alerts"
+                onCheckedChange={(telegramEnabled) =>
+                  setAlertsDraft((prev) => ({ ...prev, telegramEnabled }))
+                }
+              />
+            </div>
+
+            {alertsDraft.telegramEnabled && (
+              <input
+                type="text"
+                value={alertsDraft.telegramChatId}
+                onChange={(e) =>
+                  setAlertsDraft((prev) => ({
+                    ...prev,
+                    telegramChatId: e.target.value,
+                  }))
+                }
+                aria-label="Telegram Chat ID"
+                placeholder="Telegram Chat ID or @handle"
+                className="w-full sm:max-w-md h-9 px-3.5 rounded-xl border border-zinc-200 bg-white text-xs sm:text-sm font-mono text-[#09090B] focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
+              />
+            )}
+          </div>
+
+          <div className="pt-2 flex justify-end border-t border-zinc-100">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => updateAlertSettings(alertsDraft)}
+            >
+              <Check className="h-3.5 w-3.5" />
+              <span>Save Alert Settings</span>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
