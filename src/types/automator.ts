@@ -32,6 +32,7 @@ export interface LinkedInSession {
   connectedAt: string;
   expiresAt: string;
   scopes: ("openid" | "profile" | "w_member_social")[];
+  isRealOAuth?: boolean;
 }
 
 export interface JobOpening {

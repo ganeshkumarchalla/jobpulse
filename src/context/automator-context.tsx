@@ -26,6 +26,7 @@ import { ToastContainer } from "@/components/ui/Toast";
 
 interface AutomatorContextValue {
   session: LinkedInSession;
+  oauthConfigured: boolean;
   jobs: JobOpening[];
   config: PostScheduleConfig;
   logs: PublishedPostLog[];
@@ -58,6 +59,7 @@ const AutomatorContext = React.createContext<AutomatorContextValue | null>(null)
 
 export function AutomatorProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = React.useState<LinkedInSession>(INITIAL_SESSION);
+  const [oauthConfigured, setOauthConfigured] = React.useState(false);
   const [jobs, setJobs] = React.useState<JobOpening[]>(INITIAL_JOBS);
   const [config, setConfig] = React.useState<PostScheduleConfig>(
     INITIAL_SCHEDULE_CONFIG
@@ -79,6 +81,29 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
   const [isSyncing, setIsSyncing] = React.useState(false);
   const [isPublishing, setIsPublishing] = React.useState(false);
   const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/auth/linkedin/session")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setOauthConfigured(Boolean(data.oauthConfigured));
+        if (data.authenticated && data.session) {
+          setSession((prev) => ({
+            ...prev,
+            ...data.session,
+            isRealOAuth: true,
+          }));
+        }
+      })
+      .catch(() => {
+        // Keep demo session if API unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const dismissToast = React.useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -138,23 +163,32 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
   }, [addToast]);
 
   const reconnectLinkedIn = React.useCallback(() => {
+    if (oauthConfigured) {
+      window.location.href = "/api/auth/linkedin";
+      return;
+    }
     setSession((prev) => ({
       ...prev,
       status: "active",
       daysRemaining: 60,
     }));
     addToast({
-      title: "LinkedIn reconnected",
-      description: "60-day OAuth session restored. Daily auto-poster is active.",
-      variant: "success",
+      title: "LinkedIn reconnected (Demo Mode)",
+      description:
+        "Add LINKEDIN_CLIENT_ID & LINKEDIN_CLIENT_SECRET in Vercel to sign in with your real LinkedIn account.",
+      variant: "info",
     });
-  }, [addToast]);
+  }, [oauthConfigured, addToast]);
 
-  const revokeSession = React.useCallback(() => {
+  const revokeSession = React.useCallback(async () => {
+    await fetch("/api/auth/linkedin/disconnect", { method: "POST" }).catch(
+      () => null
+    );
     setSession((prev) => ({
       ...prev,
       status: "expired",
       daysRemaining: 0,
+      isRealOAuth: false,
     }));
     setConfig((prev) => ({ ...prev, autopilotEnabled: false }));
     addToast({
@@ -415,6 +449,7 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
   const value = React.useMemo<AutomatorContextValue>(
     () => ({
       session,
+      oauthConfigured,
       jobs,
       config,
       logs,
@@ -444,6 +479,7 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       session,
+      oauthConfigured,
       jobs,
       config,
       logs,

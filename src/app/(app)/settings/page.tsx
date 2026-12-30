@@ -13,6 +13,7 @@ import { AlertSettings } from "@/types/automator";
 export default function SettingsPage() {
   const {
     session,
+    oauthConfigured,
     alertSettings,
     reconnectLinkedIn,
     revokeSession,
@@ -103,7 +104,11 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2 text-xs text-[#52525B]">
               <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
-              <span>Tokens are encrypted at rest and never shared.</span>
+              <span>
+                {session.isRealOAuth
+                  ? "Connected via real LinkedIn OAuth 2.0 (httpOnly cookie)."
+                  : "Tokens are encrypted at rest and never shared."}
+              </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -113,7 +118,13 @@ export default function SettingsPage() {
                 onClick={reconnectLinkedIn}
               >
                 <LinkedInIcon className="h-3.5 w-3.5" />
-                <span>Reconnect LinkedIn</span>
+                <span>
+                  {oauthConfigured
+                    ? session.isRealOAuth
+                      ? "Reconnect LinkedIn"
+                      : "Connect Real LinkedIn Account"
+                    : "Reconnect LinkedIn (Demo)"}
+                </span>
               </Button>
               <Button
                 variant="danger"
@@ -126,6 +137,34 @@ export default function SettingsPage() {
               </Button>
             </div>
           </div>
+
+          {!oauthConfigured && (
+            <div className="rounded-xl border border-amber-200/90 bg-amber-50/70 p-4 text-xs space-y-2">
+              <p className="font-semibold text-amber-950">
+                Enable Real LinkedIn Account Sign-In
+              </p>
+              <p className="text-amber-900 leading-relaxed">
+                Add these environment variables in your Vercel Project Settings (or <code className="font-mono">.env.local</code>) from the{" "}
+                <a
+                  href="https://www.linkedin.com/developers/apps"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline font-medium"
+                >
+                  LinkedIn Developer Portal
+                </a>{" "}
+                with products <strong>Share on LinkedIn</strong> and <strong>Sign In with LinkedIn using OpenID Connect</strong> enabled:
+              </p>
+              <div className="rounded-lg bg-white/90 border border-amber-200/80 p-2.5 font-mono text-[11px] text-[#09090B] space-y-1">
+                <div>LINKEDIN_CLIENT_ID=your_client_id</div>
+                <div>LINKEDIN_CLIENT_SECRET=your_client_secret</div>
+                <div>NEXT_PUBLIC_APP_URL=https://jobpulse-flax.vercel.app</div>
+                <div className="text-[#52525B] pt-1">
+                  Authorized Redirect URL: https://jobpulse-flax.vercel.app/api/auth/linkedin/callback
+                </div>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
