@@ -103,27 +103,46 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     let active = true;
+
+    const syncLiveJobs = () => {
+      fetch("/api/jobs/search")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!active || !data || !Array.isArray(data.jobs)) {
+            return;
+          }
+          setJobs(data.jobs);
+          setDraftText(
+            generateLinkedInPost(data.jobs, config, session.username)
+          );
+          setLastSyncedLabel(
+            `Auto-synced live (${data.totalCount} active jobs from ${data.source})`
+          );
+        })
+        .catch(() => null)
+        .finally(() => {
+          if (active) setIsSyncing(false);
+        });
+    };
+
     setIsSyncing(true);
-    fetch("/api/jobs/search")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data || !Array.isArray(data.jobs)) {
-          return;
-        }
-        setJobs(data.jobs);
-        setDraftText(generateLinkedInPost(data.jobs, config, session.username));
-        setLastSyncedLabel(
-          `Synced live (${data.totalCount} real jobs from ${data.source})`
-        );
-      })
-      .catch(() => null)
-      .finally(() => {
-        if (active) setIsSyncing(false);
-      });
+    syncLiveJobs();
+
+    // Auto-refresh every 5 minutes and on tab focus to drop closed jobs
+    const interval = setInterval(syncLiveJobs, 5 * 60 * 1000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        syncLiveJobs();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
     return () => {
       active = false;
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
-    // Run once on mount to load real live internet jobs
+    // Run on mount and keep live-synced
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

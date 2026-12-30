@@ -444,6 +444,26 @@ export function meetsMinCompensation50kInr(salaryRaw?: string): boolean {
   return true;
 }
 
+async function isJobUrlStillOpen(url: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2000);
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      signal: controller.signal,
+      redirect: "follow",
+      cache: "no-store",
+    });
+    if (res.status === 404 || res.status === 410) return false;
+    return true;
+  } catch {
+    // Keep if network/CORS/rate-limit prevents HEAD check
+    return true;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function fetchLiveOfficialAtsJobs(
   rawQuery = "",
   page = 1
@@ -944,22 +964,30 @@ export async function fetchLiveOfficialAtsJobs(
       `${j.location} ${j.skills.join(" ")}`
     );
 
-  const deduped = Array.from(
+  const ranked = Array.from(
     new Map(results.map((j) => [`${j.title}-${j.company}`, j])).values()
-  )
-    .sort((a, b) => {
-      const aIndia = isIndiaJob(a) ? 50 : 0;
-      const bIndia = isIndiaJob(b) ? 50 : 0;
-      return (
-        bIndia +
-        scoreJobForImpressions(b) -
-        (aIndia + scoreJobForImpressions(a))
-      );
-    })
-    .map((job, idx) => ({
-      ...job,
-      selectedForPost: idx < 5,
-    }));
+  ).sort((a, b) => {
+    const aIndia = isIndiaJob(a) ? 50 : 0;
+    const bIndia = isIndiaJob(b) ? 50 : 0;
+    return (
+      bIndia +
+      scoreJobForImpressions(b) -
+      (aIndia + scoreJobForImpressions(a))
+    );
+  });
+
+  // Verify top featured job links are still open (auto-drop 404/410 closed roles)
+  const topChecks = await Promise.all(
+    ranked.slice(0, 12).map(async (job) => ({
+      job,
+      open: await isJobUrlStillOpen(job.applyUrl),
+    }))
+  );
+  const verifiedTop = topChecks.filter((c) => c.open).map((c) => c.job);
+  const deduped = [...verifiedTop, ...ranked.slice(12)].map((job, idx) => ({
+    ...job,
+    selectedForPost: idx < 5,
+  }));
 
   return {
     jobs: deduped,
