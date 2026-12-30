@@ -2,194 +2,161 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarClock,
-  CheckCircle2,
-  Radar,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, Moon, Sun, Users } from "lucide-react";
 import { LinkedInIcon } from "@/components/ui/LinkedInIcon";
 import { JobPulseLogo } from "@/components/ui/JobPulseLogo";
-import { LinkedInPostPreview } from "@/components/dashboard/LinkedInPostPreview";
 import { useAutomator } from "@/context/automator-context";
 
 export default function LandingPage() {
-  const { session, draftText } = useAutomator();
+  const { theme, toggleTheme, oauthConfigured, logs } = useAutomator();
+  const activeCreators = 20 + logs.length;
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text-primary)]">
-      {/* Minimalist sticky header */}
-      <header className="sticky top-0 z-30 border-b border-zinc-200/80 dark:border-white/[0.08] apple-glass">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center">
-            <JobPulseLogo size="sm" showWordmark />
+    <div className="min-h-screen flex flex-col justify-between text-[var(--text-primary)]">
+      {/* Sticky Frosted Topbar (automateyourmeals.in style) */}
+      <header className="sticky top-0 z-30 h-16 border-b border-zinc-200/75 dark:border-white/[0.14] apple-glass">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-full flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-3">
+            <div className="h-[34px] w-[34px] rounded-[12px] liquid-glass flex items-center justify-center">
+              <JobPulseLogo size="sm" showWordmark={false} />
+            </div>
+            <span className="font-semibold text-base tracking-[-0.02em] text-[#09090B] dark:text-[#eef4ff]">
+              JobPulse
+            </span>
           </Link>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/u/demo/today"
-              className="hidden sm:inline-flex text-xs font-medium text-[#52525B] dark:text-zinc-400 hover:text-[#09090B] dark:hover:text-white transition-colors"
+
+          <div className="flex items-center gap-2.5">
+            <div className="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/80 dark:border-white/[0.14] text-xs font-medium text-[#52525B] dark:text-[#a8bbe0] tabular-nums">
+              <Users className="h-3.5 w-3.5 text-[#0A66C2] dark:text-[#8ed5ff]" />
+              <span>{activeCreators}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              }
+              className="apple-press h-8 w-8 rounded-full border border-zinc-200/80 dark:border-white/[0.14] bg-white/80 dark:bg-white/[0.06] text-[#52525B] dark:text-[#a8bbe0] hover:text-[#09090B] dark:hover:text-white flex items-center justify-center cursor-pointer"
             >
-              Sample Daily Digest
-            </Link>
+              {theme === "dark" ? (
+                <Sun className="h-3.5 w-3.5" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
+            </button>
+
             <Link
               href="/dashboard"
-              className="apple-press inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-medium transition-colors shadow-xs"
+              className="apple-press inline-flex items-center h-8 px-4 rounded-full text-xs font-medium text-[#52525B] dark:text-[#eef4ff] hover:bg-zinc-100 dark:hover:bg-white/[0.08] transition-colors"
             >
-              <LinkedInIcon className="h-3.5 w-3.5" />
-              <span>Open Dashboard</span>
+              Open Dashboard
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-        {/* Hero Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* Left Hero Copy */}
-          <div
-            style={{ "--stagger": 0 } as React.CSSProperties}
-            className="stagger-in lg:col-span-6 space-y-6 pt-2"
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-white/[0.06] border border-zinc-200/90 dark:border-white/10 shadow-xs text-xs font-medium text-[#52525B] dark:text-zinc-300">
-              <span>60-Day Persistent LinkedIn Session • Zero Manual Posting</span>
+      {/* Single-viewport 50/50 split hero */}
+      <main className="flex-1 flex items-center">
+        <div className="max-w-6xl w-full mx-auto px-5 sm:px-8 py-12 lg:py-0">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            {/* Left Column: Bold Tight-Tracked Headline + Concise Lead */}
+            <div
+              style={{ "--stagger": 0 } as React.CSSProperties}
+              className="stagger-in lg:col-span-6 space-y-5"
+            >
+              <h1 className="text-4xl sm:text-5xl lg:text-[50px] font-bold tracking-[-0.03em] leading-[1.08] text-[#09090B] dark:text-[#eef4ff]">
+                Automate every job post.
+              </h1>
+
+              <p className="text-[15px] sm:text-base text-[#52525B] dark:text-[#a8bbe0] leading-relaxed max-w-[50ch]">
+                Connect your LinkedIn once. Every morning, JobPulse scans{" "}
+                <span className="font-medium text-[#09090B] dark:text-[#eef4ff]">
+                  LinkedIn, Internshala, Naukri, and Direct ATS boards
+                </span>
+                , extracts confirmed interview &amp; OA dates, and publishes an impression-optimized digest to your feed on schedule.
+              </p>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-[-0.03em] leading-[1.12] text-[#09090B] dark:text-white">
-              Turn Daily Job Openings &amp; Interview Dates Into Automated LinkedIn Posts.
-            </h1>
-
-            <p className="text-base text-[#52525B] dark:text-zinc-400 leading-relaxed max-w-xl">
-              Connect your LinkedIn once. Every morning, JobPulse scans{" "}
-              <span className="font-medium text-[#09090B] dark:text-zinc-100">
-                LinkedIn, Internshala, Naukri, and Direct Company ATS boards
-              </span>
-              , extracts application deadlines and upcoming OA/walk-in dates, and publishes a crisp daily digest to your feed on schedule.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                href="/dashboard"
-                className="apple-press inline-flex items-center justify-center gap-2.5 h-11 px-5 rounded-xl bg-[#0A66C2] hover:bg-[#004182] text-white text-sm font-medium transition-colors shadow-xs"
-              >
-                <LinkedInIcon className="h-4 w-4" />
-                <span>Connect LinkedIn to Start</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/radar"
-                className="apple-press inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-white/[0.06] text-sm font-medium text-[#09090B] dark:text-zinc-100 transition-colors shadow-xs"
-              >
-                <Radar className="h-4 w-4 text-[#0A66C2] dark:text-[#60A5FA]" />
-                <span>Explore Live Radar</span>
-              </Link>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-[#71717A] dark:text-zinc-400">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#0A66C2] dark:text-[#60A5FA]" />
-                Official OAuth 2.0 scopes
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#0A66C2] dark:text-[#60A5FA]" />
-                Review-first or Full Autopilot
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#0A66C2] dark:text-[#60A5FA]" />
-                Clean shareable digest link
-              </span>
-            </div>
-          </div>
-
-          {/* Right Mock LinkedIn Post Card */}
-          <div className="lg:col-span-6">
-            <div className="mb-2.5 flex items-center justify-between px-1">
-              <span className="text-xs font-medium text-[#71717A] uppercase tracking-wider">
-                Live Auto-Generated Post Example
-              </span>
-              <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                Auto-scheduled 8:00 AM IST
-              </span>
-            </div>
-            <LinkedInPostPreview
-              authorName={session.name}
-              authorHeadline={session.headline}
-              timestampLabel="Today • 8:00 AM"
-              content={draftText}
-              includeShareableLink={true}
-            />
-          </div>
-        </div>
-
-        {/* 3-Step Horizontal Flow Cards */}
-        <section className="mt-16 pt-12 border-t border-zinc-200/80 dark:border-white/[0.08]">
-          <div className="mb-6">
-            <h2 className="text-lg font-semibold tracking-tight text-[#09090B] dark:text-white">
-              Set up once. Run every morning.
-            </h2>
-            <p className="text-sm text-[#52525B] dark:text-zinc-400 mt-1">
-              Built for tech creators, campus leads, and career curators who want zero manual copy-pasting.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Right Column: Single Liquid Glass Action Card */}
             <div
               style={{ "--stagger": 1 } as React.CSSProperties}
-              className="stagger-in bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.09] rounded-2xl p-5 shadow-xs space-y-2.5"
+              className="stagger-in lg:col-span-6 lg:max-w-[440px] lg:ml-auto w-full"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0A66C2] dark:text-[#60A5FA] bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 px-2.5 py-0.5 rounded-full tabular-nums">
-                  Step 1
-                </span>
-                <ShieldCheck className="h-4 w-4 text-[#71717A]" />
-              </div>
-              <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
-                Connect Session
-              </h3>
-              <p className="text-xs text-[#52525B] dark:text-zinc-400 leading-relaxed">
-                Sign in with LinkedIn OAuth once to establish a persistent 60-day session with expiry alerts 5 days in advance.
-              </p>
-            </div>
+              <div className="liquid-glass bg-white dark:bg-transparent border border-zinc-200/80 dark:border-white/[0.17] rounded-[28px] p-7 sm:p-8 shadow-xl space-y-6">
+                <div className="space-y-1">
+                  <h2 className="text-lg font-semibold tracking-tight text-[#09090B] dark:text-[#eef4ff]">
+                    Get Started
+                  </h2>
+                  <p className="text-xs text-[#71717A] dark:text-[#a8bbe0]">
+                    60-day persistent OAuth session • Zero manual posting
+                  </p>
+                </div>
 
-            <div
-              style={{ "--stagger": 2 } as React.CSSProperties}
-              className="stagger-in bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.09] rounded-2xl p-5 shadow-xs space-y-2.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0A66C2] dark:text-[#60A5FA] bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 px-2.5 py-0.5 rounded-full tabular-nums">
-                  Step 2
-                </span>
-                <Sparkles className="h-4 w-4 text-[#71717A]" />
-              </div>
-              <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
-                Set Niche &amp; Platforms
-              </h3>
-              <p className="text-xs text-[#52525B] dark:text-zinc-400 leading-relaxed">
-                Pick target roles, experience levels, and job boards across LinkedIn, Internshala, Naukri, and Greenhouse/Lever ATS.
-              </p>
-            </div>
+                <div className="space-y-3">
+                  {oauthConfigured ? (
+                    <a
+                      href="/api/auth/linkedin"
+                      className="apple-press pill-white w-full h-11 px-5 rounded-full inline-flex items-center justify-center gap-2.5 text-sm font-semibold bg-[#0A66C2] text-white transition-all"
+                    >
+                      <LinkedInIcon className="h-4 w-4" />
+                      <span>Connect LinkedIn to Start</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </a>
+                  ) : (
+                    <Link
+                      href="/dashboard"
+                      className="apple-press pill-white w-full h-11 px-5 rounded-full inline-flex items-center justify-center gap-2.5 text-sm font-semibold bg-[#0A66C2] text-white transition-all"
+                    >
+                      <LinkedInIcon className="h-4 w-4" />
+                      <span>Connect LinkedIn to Start</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  )}
 
-            <div
-              style={{ "--stagger": 3 } as React.CSSProperties}
-              className="stagger-in bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.09] rounded-2xl p-5 shadow-xs space-y-2.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0A66C2] dark:text-[#60A5FA] bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 px-2.5 py-0.5 rounded-full tabular-nums">
-                  Step 3
-                </span>
-                <CalendarClock className="h-4 w-4 text-[#71717A]" />
+                  <div className="relative flex items-center py-2">
+                    <div className="flex-grow border-t border-zinc-200 dark:border-white/[0.14]" />
+                    <span className="shrink mx-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#71717A] dark:text-[#6e85b0]">
+                      Existing Session
+                    </span>
+                    <div className="flex-grow border-t border-zinc-200 dark:border-white/[0.14]" />
+                  </div>
+
+                  <Link
+                    href="/dashboard"
+                    className="apple-press w-full h-11 px-5 rounded-full inline-flex items-center justify-center gap-2 text-sm font-medium bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.16] text-[#09090B] dark:text-[#eef4ff] hover:bg-zinc-200/70 dark:hover:bg-white/[0.11] transition-colors"
+                  >
+                    <span>Open Live Dashboard</span>
+                  </Link>
+                </div>
               </div>
-              <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
-                Auto-Post Daily
-              </h3>
-              <p className="text-xs text-[#52525B] dark:text-zinc-400 leading-relaxed">
-                At 8:00 AM IST, JobPulse compiles roles, stipends, and confirmed interview/OA dates and publishes straight to your feed.
-              </p>
             </div>
           </div>
-        </section>
+        </div>
       </main>
+
+      {/* Clean 1-line Hub Footer */}
+      <footer className="border-t border-zinc-200/75 dark:border-white/[0.12]">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <p className="text-[#71717A] dark:text-[#a8bbe0]">
+            Built with official LinkedIn OAuth 2.0 &amp; automated daily cron scheduling.
+          </p>
+          <div className="flex flex-wrap items-center gap-5 text-[#0A66C2] dark:text-[#8ed5ff] font-medium">
+            <Link href="/radar" className="hover:underline">
+              Live Radar
+            </Link>
+            <Link href="/u/demo/today" className="hover:underline">
+              Daily Digest
+            </Link>
+            <Link href="/automation" className="hover:underline">
+              Automation Rules
+            </Link>
+            <Link href="/settings" className="hover:underline">
+              Session &amp; Settings
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

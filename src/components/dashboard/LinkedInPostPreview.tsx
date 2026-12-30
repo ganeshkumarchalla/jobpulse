@@ -72,7 +72,7 @@ export function LinkedInPostPreview({
   return (
     <div
       style={{ "--stagger": 7 } as React.CSSProperties}
-      className="stagger-in bg-white dark:bg-[#111114] border border-zinc-200/90 dark:border-white/[0.09] rounded-2xl shadow-[0_1px_2px_rgba(9,9,11,0.03),0_4px_12px_rgba(9,9,11,0.02)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_8px_24px_rgba(0,0,0,0.25)] overflow-hidden"
+      className="stagger-in liquid-glass bg-white dark:bg-transparent border border-zinc-200/90 dark:border-white/[0.16] rounded-[26px] shadow-xs overflow-hidden"
     >
       {/* LinkedIn Post Header */}
       <div className="p-4 pb-3 flex items-start gap-3">

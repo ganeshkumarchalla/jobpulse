@@ -21,7 +21,7 @@ export function Card({
       style={staggerStyle}
       className={`${
         staggerIndex !== undefined ? "stagger-in " : ""
-      }bg-white dark:bg-[#111114] border border-zinc-200/75 dark:border-white/[0.09] rounded-2xl shadow-[0_1px_2px_rgba(9,9,11,0.03),0_4px_12px_rgba(9,9,11,0.02)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_8px_24px_rgba(0,0,0,0.25)] transition-colors ${className}`}
+      }liquid-glass bg-white dark:bg-transparent border border-zinc-200/75 dark:border-white/[0.16] rounded-[26px] shadow-[0_1px_2px_rgba(9,9,11,0.03),0_4px_12px_rgba(9,9,11,0.02)] transition-colors ${className}`}
       {...props}
     >
       {children}
@@ -36,7 +36,7 @@ export function CardHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`px-5 py-4 border-b border-zinc-100 dark:border-white/[0.07] flex items-center justify-between gap-3 ${className}`}
+      className={`px-6 py-4 border-b border-zinc-100 dark:border-white/[0.1] flex items-center justify-between gap-3 ${className}`}
       {...props}
     >
       {children}
@@ -50,7 +50,7 @@ export function CardContent({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`p-5 ${className}`} {...props}>
+    <div className={`p-6 ${className}`} {...props}>
       {children}
     </div>
   );

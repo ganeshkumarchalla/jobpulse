@@ -9,21 +9,21 @@ export interface ButtonProps
 
 const VARIANT_CLASSES: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary:
-    "bg-[#09090B] dark:bg-white text-white dark:text-[#09090B] hover:bg-zinc-800 dark:hover:bg-zinc-200 border border-transparent shadow-xs",
+    "bg-[#09090B] text-white hover:bg-zinc-800 dark:bg-white dark:text-[#080d1a] pill-white border border-transparent shadow-xs",
   linkedin:
-    "bg-[#0A66C2] text-white hover:bg-[#004182] border border-transparent shadow-xs",
+    "bg-[#0A66C2] text-white hover:bg-[#004182] dark:bg-white dark:text-[#080d1a] pill-white border border-transparent shadow-xs",
   secondary:
-    "bg-white dark:bg-[#18181B] text-[#09090B] dark:text-zinc-100 border border-zinc-200 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:border-zinc-300 dark:hover:border-white/20 shadow-xs",
+    "bg-white dark:bg-white/[0.06] text-[#09090B] dark:text-[#eef4ff] border border-zinc-200 dark:border-white/[0.16] hover:bg-zinc-50 dark:hover:bg-white/[0.11] shadow-xs",
   ghost:
-    "bg-transparent text-[#52525B] dark:text-zinc-400 hover:text-[#09090B] dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 border border-transparent",
+    "bg-transparent text-[#52525B] dark:text-[#a8bbe0] hover:text-[#09090B] dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.08] border border-transparent",
   danger:
-    "bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-500/25 hover:bg-rose-100 dark:hover:bg-rose-500/20",
+    "bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-400/25 hover:bg-rose-100 dark:hover:bg-rose-500/25",
 };
 
 const SIZE_CLASSES: Record<NonNullable<ButtonProps["size"]>, string> = {
-  sm: "h-8 px-3 text-xs rounded-lg gap-1.5",
-  md: "h-9 px-3.5 text-sm rounded-lg gap-2",
-  lg: "h-11 px-5 text-sm rounded-xl gap-2",
+  sm: "h-8 px-3.5 text-xs rounded-full gap-1.5",
+  md: "h-9 px-4 text-sm rounded-full gap-2",
+  lg: "h-11 px-6 text-sm rounded-full gap-2",
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AutomatorProvider } from "@/context/automator-context";
+import { AuroraBackdrop } from "@/components/layout/AuroraBackdrop";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -32,8 +33,11 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable} dark h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full bg-[var(--bg)] text-[var(--text-primary)] selection:bg-[#0A66C2]/25 selection:text-[#0A66C2]">
-        <AutomatorProvider>{children}</AutomatorProvider>
+      <body className="relative min-h-full bg-[var(--bg)] text-[var(--text-primary)] selection:bg-[#38BDF8]/25 selection:text-[#EEF4FF]">
+        <AuroraBackdrop />
+        <div className="relative z-10 min-h-full">
+          <AutomatorProvider>{children}</AutomatorProvider>
+        </div>
       </body>
     </html>
   );

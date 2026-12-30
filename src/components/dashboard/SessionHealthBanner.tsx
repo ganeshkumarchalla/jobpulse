@@ -55,7 +55,7 @@ export function SessionHealthBanner() {
   return (
     <div
       style={{ "--stagger": 0 } as React.CSSProperties}
-      className="stagger-in rounded-2xl border border-zinc-200/75 dark:border-white/[0.09] bg-white dark:bg-[#111114] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(9,9,11,0.03),0_4px_12px_rgba(9,9,11,0.02)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.4),0_8px_24px_rgba(0,0,0,0.25)]"
+      className="stagger-in liquid-glass rounded-[26px] border border-zinc-200/75 dark:border-white/[0.16] bg-white dark:bg-transparent p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs"
     >
       <div className="flex items-start sm:items-center gap-3.5 min-w-0">
         <div className="h-11 w-11 rounded-full bg-[#0A66C2] text-white flex items-center justify-center text-sm font-semibold shrink-0">

@@ -9,20 +9,20 @@
   --text-primary: #09090B;
   --text-secondary: #52525B;
   --text-muted: #71717A;
-  --glass-bg: rgba(255, 255, 255, 0.74);
+  --glass-bg: rgba(255, 255, 255, 0.78);
   --glass-border: rgba(228, 228, 231, 0.75);
 }
 
 html.dark {
-  --bg: #09090B;
-  --surface: #111114;
-  --surface-subtle: #18181B;
-  --border: rgba(255, 255, 255, 0.09);
-  --text-primary: #FAFAFA;
-  --text-secondary: #A1A1AA;
-  --text-muted: #71717A;
-  --glass-bg: rgba(17, 17, 20, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.09);
+  --bg: #02050e;
+  --surface: #081126;
+  --surface-subtle: #0d1834;
+  --border: rgba(255, 255, 255, 0.16);
+  --text-primary: #eef4ff;
+  --text-secondary: #a8bbe0;
+  --text-muted: #6e85b0;
+  --glass-bg: rgba(8, 17, 38, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.15);
 }
 
 @theme inline {
@@ -41,7 +41,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark body {
+  background: linear-gradient(170deg, #02030a 0%, #050b1f 42%, #0a1434 78%, #02040c 100%);
+  background-attachment: fixed;
 }
 
 h1, h2, h3 {
@@ -53,12 +57,40 @@ h1, h2, h3 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Classical Apple frosted-glass chrome */
+/* Liquid Glass Chrome (automateyourmeals.in inspired) */
 .apple-glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(145%);
+  -webkit-backdrop-filter: blur(28px) saturate(145%);
   border-color: var(--glass-border);
+}
+
+html.dark .liquid-glass {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(255, 255, 255, 0.03) 50%,
+    rgba(255, 255, 255, 0.015) 100%
+  );
+  backdrop-filter: blur(32px) saturate(145%) brightness(1.04);
+  -webkit-backdrop-filter: blur(32px) saturate(145%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    inset 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 24px 56px -12px rgba(0, 0, 0, 0.62);
+}
+
+/* High-contrast white-silver pill CTA in dark mode */
+html.dark .pill-white {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(229, 236, 248, 0.88) 100%);
+  color: #080d1a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 24px -6px rgba(0, 0, 0, 0.45);
+}
+html.dark .pill-white:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #eef4ff 100%);
 }
 
 /* Tactile pointer-down response */
@@ -103,7 +135,8 @@ h1, h2, h3 {
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .apple-glass {
+  .apple-glass,
+  html.dark .liquid-glass {
     background: var(--surface);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

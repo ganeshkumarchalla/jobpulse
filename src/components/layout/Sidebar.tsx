@@ -41,7 +41,7 @@ export function Sidebar({
   const pathname = usePathname();
 
   const navContent = (isCollapsed: boolean) => (
-    <div className="flex flex-col h-full bg-white/85 dark:bg-[#111114]/85 backdrop-blur-2xl border-r border-zinc-200/80 dark:border-white/[0.08]">
+    <div className="flex flex-col h-full bg-white/85 dark:bg-[#040814]/75 backdrop-blur-2xl border-r border-zinc-200/80 dark:border-white/[0.12]">
       {/* Brand header */}
       <div className="h-14 px-4 border-b border-zinc-100 dark:border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
         <Link
