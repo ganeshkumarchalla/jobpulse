@@ -103,6 +103,28 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     let active = true;
+    fetch("/api/jobs/search")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data || !Array.isArray(data.jobs) || data.jobs.length === 0) {
+          return;
+        }
+        setJobs(data.jobs);
+        setDraftText(generateLinkedInPost(data.jobs, config, session.username));
+        setLastSyncedLabel(
+          `Synced live (${data.totalCount} real jobs from ${data.source})`
+        );
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+    // Run once on mount to load real live internet jobs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  React.useEffect(() => {
+    let active = true;
     fetch("/api/auth/linkedin/session")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -323,12 +345,12 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
   const runManualSync = React.useCallback(async () => {
     setIsSyncing(true);
     try {
-      const q = encodeURIComponent(config.targetRoles[0] || "developer");
+      const q = encodeURIComponent(config.targetRoles[0] || "");
       const res = await fetch(`/api/jobs/search?q=${q}`);
       if (res.ok) {
         const data = (await res.json()) as {
           jobs?: JobOpening[];
-          liveCount?: number;
+          totalCount?: number;
           source?: string;
         };
         if (Array.isArray(data.jobs) && data.jobs.length > 0) {
@@ -336,37 +358,37 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
             const selectedMap = new Map(
               prev.map((j) => [j.id, j.selectedForPost])
             );
-            return data.jobs!.map((j) => ({
+            const merged = data.jobs!.map((j) => ({
               ...j,
               selectedForPost: selectedMap.has(j.id)
                 ? Boolean(selectedMap.get(j.id))
                 : j.selectedForPost,
             }));
+            setDraftText(generateLinkedInPost(merged, config, session.username));
+            return merged;
+          });
+          setLastSyncedLabel(
+            `Synced live (${data.totalCount} real jobs from ${data.source})`
+          );
+          addToast({
+            title: "Live Internet Jobs Synced",
+            description: `Fetched ${data.totalCount} real openings from ${data.source}.`,
+            variant: "success",
           });
         }
-        setLastSyncedLabel("Last fetched just now from live internet + ATS boards");
-        addToast({
-          title: "Internet Job Radar synced",
-          description:
-            data.liveCount && data.liveCount > 0
-              ? `Fetched ${data.liveCount} new live internet roles + curated Indian & ATS boards.`
-              : "Scanned LinkedIn, Internshala, Naukri & Direct ATS boards — all openings up to date.",
-          variant: "success",
-        });
       } else {
         throw new Error("Sync failed");
       }
     } catch {
-      setLastSyncedLabel("Last fetched just now (curated boards)");
       addToast({
-        title: "Job Radar synced (offline cache)",
-        description: "Updated from curated LinkedIn, Internshala & Naukri feeds.",
-        variant: "info",
+        title: "Sync unavailable",
+        description: "Could not reach live job boards right now.",
+        variant: "error",
       });
     } finally {
       setIsSyncing(false);
     }
-  }, [config.targetRoles, addToast]);
+  }, [config, session.username, addToast]);
 
   const publishNow = React.useCallback(async () => {
     if (session.status === "expired") {
