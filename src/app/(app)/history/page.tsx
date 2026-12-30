@@ -44,12 +44,15 @@ export default function HistoryPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div
+        style={{ "--stagger": 0 } as React.CSSProperties}
+        className="stagger-in flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
         <div>
-          <h2 className="text-lg font-semibold text-[#09090B] tracking-tight">
+          <h2 className="text-lg font-semibold text-[#09090B] dark:text-white tracking-tight">
             Publish Logs
           </h2>
-          <p className="text-xs text-[#71717A] mt-0.5">
+          <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-0.5">
             Chronological history of daily automated LinkedIn runs and status outcomes.
           </p>
         </div>
@@ -60,10 +63,10 @@ export default function HistoryPage() {
               key={opt}
               type="button"
               onClick={() => setStatusFilter(opt)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+              className={`apple-press px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                 statusFilter === opt
-                  ? "bg-[#09090B] text-white border-[#09090B]"
-                  : "bg-white text-[#52525B] border-zinc-200 hover:bg-zinc-50"
+                  ? "bg-[#09090B] dark:bg-white text-white dark:text-[#09090B] border-[#09090B] dark:border-white"
+                  : "bg-white dark:bg-[#18181B] text-[#52525B] dark:text-zinc-300 border-zinc-200 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-white/[0.08]"
               }`}
             >
               {opt === "Failed — 401 Token Expired" ? "Failed" : opt}
@@ -73,15 +76,16 @@ export default function HistoryPage() {
       </div>
 
       {/* Logs list */}
-      <div className="bg-white border border-zinc-200/80 rounded-2xl shadow-xs divide-y divide-zinc-100 overflow-hidden">
-        {filteredLogs.map((log) => (
+      <div className="bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.09] rounded-2xl shadow-xs divide-y divide-zinc-100 dark:divide-white/[0.07] overflow-hidden">
+        {filteredLogs.map((log, idx) => (
           <div
             key={log.id}
-            className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-zinc-50/50 transition-colors"
+            style={{ "--stagger": Math.min(idx + 1, 8) } as React.CSSProperties}
+            className="stagger-in p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-zinc-50/50 dark:hover:bg-white/[0.02] transition-colors"
           >
             <div className="space-y-1.5 min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-[#09090B] tabular-nums">
+                <span className="text-xs font-semibold text-[#09090B] dark:text-white tabular-nums">
                   {log.displayDateTime}
                 </span>
                 <Badge
@@ -90,12 +94,12 @@ export default function HistoryPage() {
                 >
                   {log.status}
                 </Badge>
-                <span className="text-xs text-[#52525B] tabular-nums">
+                <span className="text-xs text-[#52525B] dark:text-zinc-400 tabular-nums">
                   {log.jobsCount} jobs • {log.interviewDatesCount} interview dates
                 </span>
               </div>
 
-              <p className="text-xs text-[#52525B] line-clamp-2 leading-relaxed">
+              <p className="text-xs text-[#52525B] dark:text-zinc-400 line-clamp-2 leading-relaxed">
                 {log.commentary}
               </p>
 
@@ -103,7 +107,7 @@ export default function HistoryPage() {
                 {log.platforms.map((platform) => (
                   <span
                     key={platform}
-                    className="px-2 py-0.5 rounded-md bg-zinc-100 border border-zinc-200/70 text-[11px] font-medium text-[#52525B]"
+                    className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/70 dark:border-white/10 text-[11px] font-medium text-[#52525B] dark:text-zinc-300"
                   >
                     {platform}
                   </span>
@@ -126,7 +130,7 @@ export default function HistoryPage() {
                   href={log.linkedInUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-zinc-200 bg-white text-xs font-medium text-[#0A66C2] hover:bg-zinc-50 transition-colors"
+                  className="apple-press inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#18181B] text-xs font-medium text-[#0A66C2] dark:text-[#60A5FA] hover:bg-zinc-50 dark:hover:bg-white/[0.08] transition-colors"
                 >
                   <span>View on LinkedIn</span>
                   <ExternalLink className="h-3 w-3" />
@@ -155,7 +159,7 @@ export default function HistoryPage() {
                   href={selectedLog.linkedInUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#0A66C2] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#0A66C2] dark:text-[#60A5FA] hover:underline"
                 >
                   <span>Open on LinkedIn</span>
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -174,20 +178,20 @@ export default function HistoryPage() {
 
             {includedJobsForDrawer.length > 0 && (
               <div className="space-y-2.5">
-                <h4 className="text-xs font-semibold text-[#09090B] uppercase tracking-wider">
+                <h4 className="text-xs font-semibold text-[#09090B] dark:text-white uppercase tracking-wider">
                   Included Openings ({includedJobsForDrawer.length})
                 </h4>
                 <div className="space-y-2">
                   {includedJobsForDrawer.map((job) => (
                     <div
                       key={job.id}
-                      className="rounded-xl border border-zinc-200/80 p-3 flex items-center justify-between gap-3 bg-zinc-50/50"
+                      className="rounded-xl border border-zinc-200/80 dark:border-white/10 p-3 flex items-center justify-between gap-3 bg-zinc-50/50 dark:bg-white/[0.04]"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#09090B] truncate">
+                        <p className="text-xs font-semibold text-[#09090B] dark:text-white truncate">
                           {job.title}
                         </p>
-                        <p className="text-[11px] text-[#52525B] truncate">
+                        <p className="text-[11px] text-[#52525B] dark:text-zinc-400 truncate">
                           {job.company} • {job.compensation} • {job.platform}
                         </p>
                       </div>
@@ -195,7 +199,7 @@ export default function HistoryPage() {
                         href={job.applyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-medium text-[#0A66C2] hover:underline shrink-0"
+                        className="text-xs font-medium text-[#0A66C2] dark:text-[#60A5FA] hover:underline shrink-0"
                       >
                         Apply ↗
                       </a>

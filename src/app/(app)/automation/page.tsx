@@ -54,19 +54,21 @@ function TagChipInput({
 
   return (
     <div className="space-y-2">
-      <label className="text-xs font-medium text-[#52525B] block">{label}</label>
+      <label className="text-xs font-medium text-[#52525B] dark:text-zinc-400 block">
+        {label}
+      </label>
       <div className="flex flex-wrap gap-1.5">
         {tags.map((tag) => (
           <span
             key={tag}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200/80 text-xs font-medium text-[#09090B]"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/80 dark:border-white/10 text-xs font-medium text-[#09090B] dark:text-zinc-100"
           >
             <span>{tag}</span>
             <button
               type="button"
               onClick={() => onRemove(tag)}
               aria-label={`Remove ${tag}`}
-              className="text-[#71717A] hover:text-[#09090B] cursor-pointer"
+              className="text-[#71717A] dark:text-zinc-400 hover:text-[#09090B] dark:hover:text-white cursor-pointer"
             >
               <X className="h-3 w-3" />
             </button>
@@ -85,7 +87,7 @@ function TagChipInput({
             }
           }}
           placeholder={placeholder}
-          className="flex-1 h-9 px-3 rounded-xl border border-zinc-200 bg-zinc-50/40 text-xs text-[#09090B] placeholder:text-[#71717A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
+          className="flex-1 h-9 px-3 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50/40 dark:bg-[#09090B]/60 text-xs text-[#09090B] dark:text-zinc-100 placeholder:text-[#71717A] focus:bg-white dark:focus:bg-[#09090B] focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
         />
         <Button variant="secondary" size="sm" onClick={handleAdd}>
           <Plus className="h-3.5 w-3.5" />
@@ -131,23 +133,23 @@ export default function AutomationRulesPage() {
 
   return (
     <div className="space-y-6 pb-20">
-      <div>
-        <h2 className="text-lg font-semibold text-[#09090B] tracking-tight">
+      <div className="stagger-in" style={{ "--stagger": 0 } as React.CSSProperties}>
+        <h2 className="text-lg font-semibold text-[#09090B] dark:text-white tracking-tight">
           Automation Rules &amp; Schedule
         </h2>
-        <p className="text-xs text-[#71717A] mt-0.5">
+        <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-0.5">
           Configure which openings JobPulse aggregates and how your daily LinkedIn digest is formatted.
         </p>
       </div>
 
       {/* 1. Target Niche & Roles Card */}
-      <Card>
+      <Card staggerIndex={1}>
         <CardHeader>
           <div>
-            <h3 className="text-sm font-semibold text-[#09090B]">
+            <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
               Target Niche &amp; Roles
             </h3>
-            <p className="text-xs text-[#71717A] mt-0.5">
+            <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-0.5">
               Only jobs matching these roles, levels, and locations are queued.
             </p>
           </div>
@@ -172,7 +174,7 @@ export default function AutomationRulesPage() {
           />
 
           <div className="space-y-2">
-            <label className="text-xs font-medium text-[#52525B] block">
+            <label className="text-xs font-medium text-[#52525B] dark:text-zinc-400 block">
               Experience Levels
             </label>
             <div className="flex flex-wrap gap-2">
@@ -183,10 +185,10 @@ export default function AutomationRulesPage() {
                     key={level}
                     type="button"
                     onClick={() => toggleExperience(level)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                    className={`apple-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                       active
-                        ? "bg-[#0A66C2]/10 text-[#0A66C2] border-[#0A66C2]/30"
-                        : "bg-white text-[#52525B] border-zinc-200 hover:bg-zinc-50"
+                        ? "bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 text-[#0A66C2] dark:text-[#60A5FA] border-[#0A66C2]/30 dark:border-[#0A66C2]/40"
+                        : "bg-white dark:bg-[#18181B] text-[#52525B] dark:text-zinc-300 border-zinc-200 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-white/[0.08]"
                     }`}
                   >
                     {active && <Check className="h-3 w-3" />}
@@ -218,13 +220,13 @@ export default function AutomationRulesPage() {
       </Card>
 
       {/* 2. Connected Job Sources Card */}
-      <Card>
+      <Card staggerIndex={2}>
         <CardHeader>
           <div>
-            <h3 className="text-sm font-semibold text-[#09090B]">
+            <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
               Connected Job Sources
             </h3>
-            <p className="text-xs text-[#71717A] mt-0.5">
+            <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-0.5">
               Choose which job boards and ATS feeds JobPulse scans every morning at 6:30 AM IST.
             </p>
           </div>
@@ -236,16 +238,16 @@ export default function AutomationRulesPage() {
                 key={src.id}
                 className={`rounded-xl border p-4 transition-colors flex flex-col justify-between gap-3 ${
                   src.enabled
-                    ? "bg-white border-zinc-200/90"
-                    : "bg-zinc-50/70 border-zinc-200/60 opacity-75"
+                    ? "bg-white dark:bg-white/[0.03] border-zinc-200/90 dark:border-white/10"
+                    : "bg-zinc-50/70 dark:bg-white/[0.01] border-zinc-200/60 dark:border-white/[0.05] opacity-70"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h4 className="text-sm font-semibold text-[#09090B]">
+                    <h4 className="text-sm font-semibold text-[#09090B] dark:text-white">
                       {src.name}
                     </h4>
-                    <p className="text-xs text-[#52525B] mt-1 leading-relaxed">
+                    <p className="text-xs text-[#52525B] dark:text-zinc-400 mt-1 leading-relaxed">
                       {src.description}
                     </p>
                   </div>
@@ -263,8 +265,10 @@ export default function AutomationRulesPage() {
                     }
                   />
                 </div>
-                <div className="flex items-center justify-between pt-2 border-t border-zinc-100 text-[11px]">
-                  <span className="text-[#71717A]">{src.lastScanStatus}</span>
+                <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-white/[0.07] text-[11px]">
+                  <span className="text-[#71717A] dark:text-zinc-400">
+                    {src.lastScanStatus}
+                  </span>
                   <Badge variant={src.enabled ? "emerald" : "neutral"}>
                     {src.enabled
                       ? `${src.jobsFoundToday} found today`
@@ -278,13 +282,13 @@ export default function AutomationRulesPage() {
       </Card>
 
       {/* 3. Daily Schedule & Cadence Card */}
-      <Card>
+      <Card staggerIndex={3}>
         <CardHeader>
           <div>
-            <h3 className="text-sm font-semibold text-[#09090B]">
+            <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
               Daily Schedule &amp; Cadence
             </h3>
-            <p className="text-xs text-[#71717A] mt-0.5">
+            <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-0.5">
               Control posting time, active days, and volume limits.
             </p>
           </div>
@@ -294,7 +298,7 @@ export default function AutomationRulesPage() {
             <div className="space-y-1.5">
               <label
                 htmlFor="post-time-select"
-                className="text-xs font-medium text-[#52525B] block"
+                className="text-xs font-medium text-[#52525B] dark:text-zinc-400 block"
               >
                 Daily Posting Time
               </label>
@@ -306,7 +310,7 @@ export default function AutomationRulesPage() {
                   onChange={(e) =>
                     setDraft((prev) => ({ ...prev, postTime: e.target.value }))
                   }
-                  className="h-9 px-3 rounded-xl border border-zinc-200 bg-white text-sm text-[#09090B] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
+                  className="h-9 px-3 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#09090B]/60 text-sm text-[#09090B] dark:text-zinc-100 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
                 />
                 <Badge variant="neutral">{draft.timezone}</Badge>
               </div>
@@ -316,11 +320,11 @@ export default function AutomationRulesPage() {
               <div className="flex items-center justify-between text-xs">
                 <label
                   htmlFor="max-roles-slider"
-                  className="font-medium text-[#52525B]"
+                  className="font-medium text-[#52525B] dark:text-zinc-400"
                 >
                   Max Roles per Post
                 </label>
-                <span className="font-semibold text-[#09090B] tabular-nums">
+                <span className="font-semibold text-[#09090B] dark:text-white tabular-nums">
                   {draft.maxRolesPerPost} roles
                 </span>
               </div>
@@ -338,7 +342,7 @@ export default function AutomationRulesPage() {
                 }
                 className="w-full accent-[#0A66C2] cursor-pointer"
               />
-              <div className="flex justify-between text-[11px] text-[#71717A] tabular-nums">
+              <div className="flex justify-between text-[11px] text-[#71717A] dark:text-zinc-400 tabular-nums">
                 <span>3</span>
                 <span>6 (Recommended)</span>
                 <span>10</span>
@@ -346,9 +350,8 @@ export default function AutomationRulesPage() {
             </div>
           </div>
 
-          {/* Active days */}
           <div className="space-y-2">
-            <label className="text-xs font-medium text-[#52525B] block">
+            <label className="text-xs font-medium text-[#52525B] dark:text-zinc-400 block">
               Active Posting Days
             </label>
             <div className="flex flex-wrap gap-2">
@@ -359,10 +362,10 @@ export default function AutomationRulesPage() {
                     key={day}
                     type="button"
                     onClick={() => toggleDay(day)}
-                    className={`h-9 w-11 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                    className={`apple-press h-9 w-11 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                       active
                         ? "bg-[#0A66C2] text-white border-[#0A66C2]"
-                        : "bg-white text-[#52525B] border-zinc-200 hover:bg-zinc-50"
+                        : "bg-white dark:bg-[#18181B] text-[#52525B] dark:text-zinc-300 border-zinc-200 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-white/[0.08]"
                     }`}
                   >
                     {day}
@@ -372,14 +375,13 @@ export default function AutomationRulesPage() {
             </div>
           </div>
 
-          {/* Toggles */}
-          <div className="space-y-3 pt-2 border-t border-zinc-100">
+          <div className="space-y-3 pt-2 border-t border-zinc-100 dark:border-white/[0.07]">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs font-medium text-[#09090B]">
+                <p className="text-xs font-medium text-[#09090B] dark:text-white">
                   Prioritize roles with confirmed interview / test dates
                 </p>
-                <p className="text-[11px] text-[#71717A]">
+                <p className="text-[11px] text-[#71717A] dark:text-zinc-400">
                   Places OA, walk-in, and interview-dated openings at the top of your digest.
                 </p>
               </div>
@@ -398,10 +400,10 @@ export default function AutomationRulesPage() {
 
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs font-medium text-[#09090B]">
+                <p className="text-xs font-medium text-[#09090B] dark:text-white">
                   Skip posting if fewer than 2 new roles are found
                 </p>
-                <p className="text-[11px] text-[#71717A]">
+                <p className="text-[11px] text-[#71717A] dark:text-zinc-400">
                   Prevents thin or low-signal posts on quiet hiring weekends.
                 </p>
               </div>
@@ -419,13 +421,13 @@ export default function AutomationRulesPage() {
       </Card>
 
       {/* 4. Post Copy & Hashtag Template Card */}
-      <Card>
+      <Card staggerIndex={4}>
         <CardHeader>
           <div>
-            <h3 className="text-sm font-semibold text-[#09090B]">
+            <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
               Post Copy &amp; Hashtag Template
             </h3>
-            <p className="text-xs text-[#71717A] mt-0.5">
+            <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-0.5">
               Customize your recurring opening hook, closing CTA, and hashtags.
             </p>
           </div>
@@ -434,7 +436,7 @@ export default function AutomationRulesPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="opening-hook"
-              className="text-xs font-medium text-[#52525B] block"
+              className="text-xs font-medium text-[#52525B] dark:text-zinc-400 block"
             >
               Opening Hook (supports <code className="font-mono">{"{date}"}</code>)
             </label>
@@ -445,14 +447,14 @@ export default function AutomationRulesPage() {
               onChange={(e) =>
                 setDraft((prev) => ({ ...prev, openingHook: e.target.value }))
               }
-              className="w-full h-9 px-3.5 rounded-xl border border-zinc-200 bg-white text-xs sm:text-sm text-[#09090B] focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
+              className="w-full h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#09090B]/60 text-xs sm:text-sm text-[#09090B] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="closing-cta"
-              className="text-xs font-medium text-[#52525B] block"
+              className="text-xs font-medium text-[#52525B] dark:text-zinc-400 block"
             >
               Closing Call-to-Action
             </label>
@@ -463,7 +465,7 @@ export default function AutomationRulesPage() {
               onChange={(e) =>
                 setDraft((prev) => ({ ...prev, closingCta: e.target.value }))
               }
-              className="w-full h-9 px-3.5 rounded-xl border border-zinc-200 bg-white text-xs sm:text-sm text-[#09090B] focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
+              className="w-full h-9 px-3.5 rounded-xl border border-zinc-200 dark:border-white/10 bg-white dark:bg-[#09090B]/60 text-xs sm:text-sm text-[#09090B] dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0A66C2]/25 focus:border-[#0A66C2]"
             />
           </div>
 
@@ -488,10 +490,9 @@ export default function AutomationRulesPage() {
         </CardContent>
       </Card>
 
-      {/* Sticky Save Changes Bar */}
       {isDirty && (
         <div className="fixed bottom-16 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl">
-          <div className="bg-[#09090B] text-white rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-4 border border-zinc-800">
+          <div className="bg-[#09090B]/95 dark:bg-[#18181B]/95 backdrop-blur-xl text-white rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-4 border border-zinc-800 dark:border-white/15">
             <p className="text-xs sm:text-sm font-medium">
               You have unsaved automation rule changes
             </p>

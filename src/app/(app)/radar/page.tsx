@@ -59,14 +59,17 @@ export default function RadarPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div
+        style={{ "--stagger": 0 } as React.CSSProperties}
+        className="stagger-in flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
         <div>
-          <h2 className="text-lg font-semibold text-[#09090B] tracking-tight">
+          <h2 className="text-lg font-semibold text-[#09090B] dark:text-white tracking-tight">
             Job &amp; Interview Date Radar
           </h2>
-          <p className="text-xs text-[#71717A] mt-0.5 tabular-nums">
+          <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-0.5 tabular-nums">
             {lastSyncedLabel} •{" "}
-            <span className="font-medium text-[#0A66C2]">
+            <span className="font-medium text-[#0A66C2] dark:text-[#60A5FA]">
               {selectedCount} selected for today&apos;s LinkedIn post
             </span>
           </p>
@@ -96,14 +99,14 @@ export default function RadarPage() {
 
       {/* Job List or Empty State */}
       {filteredJobs.length === 0 ? (
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-12 text-center shadow-xs">
-          <div className="h-11 w-11 rounded-2xl bg-zinc-100 text-[#71717A] flex items-center justify-center mx-auto mb-3">
+        <div className="stagger-in bg-white dark:bg-[#111114] border border-zinc-200/80 dark:border-white/[0.09] rounded-2xl p-12 text-center shadow-xs">
+          <div className="h-11 w-11 rounded-2xl bg-zinc-100 dark:bg-white/[0.06] text-[#71717A] dark:text-zinc-400 flex items-center justify-center mx-auto mb-3">
             <Radar className="h-5 w-5" />
           </div>
-          <h3 className="text-sm font-semibold text-[#09090B]">
+          <h3 className="text-sm font-semibold text-[#09090B] dark:text-white">
             No matching openings found
           </h3>
-          <p className="text-xs text-[#71717A] mt-1 max-w-sm mx-auto">
+          <p className="text-xs text-[#71717A] dark:text-zinc-400 mt-1 max-w-sm mx-auto">
             Try clearing your search query or toggling off one of the quick filters to see all scanned opportunities.
           </p>
           <Button
@@ -117,10 +120,11 @@ export default function RadarPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {filteredJobs.map((job) => (
+          {filteredJobs.map((job, idx) => (
             <JobRadarRow
               key={job.id}
               job={job}
+              index={idx}
               onToggleSelect={toggleJobSelection}
             />
           ))}
