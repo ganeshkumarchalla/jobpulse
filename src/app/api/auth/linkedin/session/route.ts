@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getLinkedInSessionFromSupabase } from "@/lib/supabase-sessions";
+import {
+  getLinkedInSessionFromSupabase,
+  getPublishLogsFromSupabase,
+} from "@/lib/supabase-sessions";
 
 interface StoredCookie {
   personUrn?: string;
@@ -31,7 +34,10 @@ export async function GET() {
     const parsed = JSON.parse(raw) as StoredCookie;
 
     if (parsed.personUrn) {
-      const dbRow = await getLinkedInSessionFromSupabase(parsed.personUrn);
+      const [dbRow, dbLogs] = await Promise.all([
+        getLinkedInSessionFromSupabase(parsed.personUrn),
+        getPublishLogsFromSupabase(parsed.personUrn),
+      ]);
       if (dbRow && dbRow.accessToken) {
         const msLeft = new Date(dbRow.expires_at).getTime() - Date.now();
         const daysRemaining = Math.max(
@@ -42,6 +48,28 @@ export async function GET() {
           authenticated: daysRemaining > 0,
           oauthConfigured,
           storage: "supabase-encrypted",
+          autopilotEnabled: dbRow.autopilot_enabled,
+          postTime: dbRow.post_time,
+          logs: dbLogs.map((l) => ({
+            id: l.id,
+            publishedAt: l.published_at,
+            displayDateTime: new Date(l.published_at).toLocaleString("en-IN", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+              timeZone: "Asia/Kolkata",
+            }) + " IST",
+            status: l.status,
+            platforms: ["Direct ATS", "LinkedIn"],
+            jobsCount: l.jobs_count,
+            interviewDatesCount: 0,
+            commentary: l.commentary,
+            postFormat: "crisp-digest",
+            linkedInUrl: l.linkedin_url || undefined,
+            includedJobIds: [],
+          })),
           session: {
             isRealOAuth: true,
             username: dbRow.username,

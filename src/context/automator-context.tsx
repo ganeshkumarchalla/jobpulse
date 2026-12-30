@@ -159,6 +159,19 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
             ...data.session,
             isRealOAuth: true,
           }));
+          if (typeof data.autopilotEnabled === "boolean" || data.postTime) {
+            setConfig((prev) => ({
+              ...prev,
+              autopilotEnabled:
+                typeof data.autopilotEnabled === "boolean"
+                  ? data.autopilotEnabled
+                  : prev.autopilotEnabled,
+              postTime: data.postTime || prev.postTime,
+            }));
+          }
+          if (Array.isArray(data.logs) && data.logs.length > 0) {
+            setLogs(data.logs);
+          }
         }
       })
       .catch(() => {
@@ -265,10 +278,18 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
   const toggleAutopilot = React.useCallback(
     (enabled: boolean) => {
       setConfig((prev) => ({ ...prev, autopilotEnabled: enabled }));
+      fetch("/api/auth/linkedin/preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          autopilotEnabled: enabled,
+          postTime: config.postTime,
+        }),
+      }).catch(() => null);
       addToast({
         title: enabled ? "Daily Auto-Poster enabled" : "Daily Auto-Poster paused",
         description: enabled
-          ? `Next digest scheduled for Tomorrow at ${config.postTime} AM IST.`
+          ? `Next digest scheduled for Tomorrow at ${config.postTime} IST.`
           : "Scheduled daily publishing is paused until you turn it back on.",
         variant: "info",
       });
@@ -488,6 +509,14 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
     (next: PostScheduleConfig) => {
       setConfig(next);
       setDraftText(generateLinkedInPost(jobs, next, session.username));
+      fetch("/api/auth/linkedin/preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          autopilotEnabled: next.autopilotEnabled,
+          postTime: next.postTime,
+        }),
+      }).catch(() => null);
       addToast({
         title: "Automation rules saved",
         description: "Your target roles, sources, schedule, and post template are updated.",

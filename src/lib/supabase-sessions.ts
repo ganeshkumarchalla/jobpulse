@@ -200,3 +200,51 @@ export async function recordPublishLogInSupabase(input: {
     }),
   }).catch(() => null);
 }
+
+export interface SupabasePublishLogRow {
+  id: string;
+  person_urn: string;
+  published_at: string;
+  status: string;
+  jobs_count: number;
+  commentary: string;
+  linkedin_url: string | null;
+}
+
+export async function getPublishLogsFromSupabase(
+  personUrn: string
+): Promise<SupabasePublishLogRow[]> {
+  if (!isSupabaseConfigured() || !personUrn) return [];
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/jobpulse_publish_logs?person_urn=eq.${encodeURIComponent(
+      personUrn
+    )}&order=published_at.desc&limit=30`,
+    { headers: getHeaders(), cache: "no-store" }
+  );
+  if (!res.ok) return [];
+  const rows = (await res.json()) as SupabasePublishLogRow[];
+  return Array.isArray(rows) ? rows : [];
+}
+
+export async function updateAutopilotInSupabase(input: {
+  personUrn: string;
+  autopilotEnabled: boolean;
+  postTime: string;
+}): Promise<boolean> {
+  if (!isSupabaseConfigured() || !input.personUrn) return false;
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/jobpulse_linkedin_sessions?person_urn=eq.${encodeURIComponent(
+      input.personUrn
+    )}`,
+    {
+      method: "PATCH",
+      headers: getHeaders(),
+      body: JSON.stringify({
+        autopilot_enabled: input.autopilotEnabled,
+        post_time: input.postTime,
+        updated_at: new Date().toISOString(),
+      }),
+    }
+  );
+  return res.ok;
+}
