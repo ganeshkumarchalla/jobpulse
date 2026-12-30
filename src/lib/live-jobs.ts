@@ -199,10 +199,14 @@ async function fetchTextWithTimeout(url: string, ms = 3500): Promise<string | nu
   }
 }
 
-async function fetchLinkedInIndiaJobs(query: string): Promise<JobOpening[]> {
+async function fetchLinkedInJobs(
+  query: string,
+  location: string
+): Promise<JobOpening[]> {
   const q = encodeURIComponent(query || "software engineer intern");
+  const locParam = encodeURIComponent(location);
   const html = await fetchTextWithTimeout(
-    `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=${q}&location=India&f_TPR=r86400&start=0`
+    `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=${q}&location=${locParam}&f_TPR=r86400&start=0`
   );
   if (!html) return [];
 
@@ -804,9 +808,13 @@ export async function fetchLiveOfficialAtsJobs(
       });
   })();
 
-  // 8. LinkedIn India daily openings (last 24h)
+  // 8. LinkedIn India + Worldwide daily openings (last 24h)
   const linkedInPromise = (async () => {
-    const liJobs = await fetchLinkedInIndiaJobs(query);
+    const [indiaJobs, worldJobs] = await Promise.all([
+      fetchLinkedInJobs(query, "India"),
+      fetchLinkedInJobs(query, "Worldwide"),
+    ]);
+    const liJobs = [...indiaJobs, ...worldJobs];
     if (liJobs.length > 0) {
       rawScannedCount += liJobs.length;
       liJobs.forEach((j) => {
