@@ -144,6 +144,80 @@ async function fetchJsonWithTimeout<T>(url: string, ms = 4500): Promise<T | null
   }
 }
 
+async function fetchTextWithTimeout(url: string, ms = 3500): Promise<string | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml",
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return await res.text();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchLinkedInIndiaJobs(query: string): Promise<JobOpening[]> {
+  const q = encodeURIComponent(query || "software engineer intern");
+  const html = await fetchTextWithTimeout(
+    `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?keywords=${q}&location=India&f_TPR=r86400&start=0`
+  );
+  if (!html) return [];
+
+  const jobs: JobOpening[] = [];
+  const cardBlocks = html.split("<li>").slice(1, 10);
+
+  for (const block of cardBlocks) {
+    const urlMatch = block.match(/href="(https:\/\/[a-z]+\.linkedin\.com\/jobs\/view\/[^"?]+)/i);
+    const titleMatch = block.match(/class="base-search-card__title[^"]*"[^>]*>([\s\S]*?)<\/h3>/i);
+    const companyMatch =
+      block.match(/class="base-search-card__subtitle[^"]*"[^>]*>[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i) ||
+      block.match(/class="base-search-card__subtitle[^"]*"[^>]*>([\s\S]*?)<\/h4>/i);
+    const locMatch = block.match(/class="job-search-card__location[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const dateMatch = block.match(/datetime="(\d{4}-\d{2}-\d{2})"/i);
+
+    if (urlMatch && titleMatch && companyMatch) {
+      const title = titleMatch[1].replace(/<[^>]+>/g, "").trim();
+      const company = companyMatch[1].replace(/<[^>]+>/g, "").trim();
+      const loc = locMatch ? locMatch[1].replace(/<[^>]+>/g, "").trim() : "India";
+      const posted = dateMatch ? dateMatch[1] : new Date().toISOString().split("T")[0];
+
+      if (title && company) {
+        jobs.push({
+          id: `li_${Buffer.from(urlMatch[1]).toString("base64").slice(0, 14)}`,
+          title,
+          company,
+          companyLogoText: company.slice(0, 2).toUpperCase(),
+          platform: "LinkedIn",
+          location: loc,
+          workMode: loc.toLowerCase().includes("remote") ? "Remote" : "Hybrid",
+          compensation: "₹50k+/mo tier",
+          experienceLevel: title.toLowerCase().includes("intern")
+            ? "Internship"
+            : "Entry Level / Fresher",
+          skills: ["India", "LinkedIn"],
+          applyBy: posted,
+          applyByLabel: `Posted ${formatShortDate(posted)}`,
+          closingWithin48h: false,
+          applyUrl: urlMatch[1],
+          selectedForPost: false,
+          fetchedAt: new Date().toISOString(),
+        });
+      }
+    }
+  }
+  return jobs;
+}
+
 function isTechOrInternRole(title: string): boolean {
   const t = title.toLowerCase();
   return (
@@ -541,6 +615,18 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
       });
   })();
 
+  // 8. LinkedIn India daily openings (last 24h)
+  const linkedInPromise = (async () => {
+    const liJobs = await fetchLinkedInIndiaJobs(query);
+    if (liJobs.length > 0) {
+      rawScannedCount += liJobs.length;
+      liJobs.forEach((j) => {
+        companySet.add(j.company);
+        results.push(j);
+      });
+    }
+  })();
+
   await Promise.allSettled([
     ...ghPromises,
     ...leverPromises,
@@ -549,6 +635,7 @@ export async function fetchLiveOfficialAtsJobs(rawQuery = ""): Promise<{
     ...arbeitnowPages,
     jobicyPromise,
     musePromise,
+    linkedInPromise,
   ]);
 
   // Dedupe & rank: prioritize India-located & India-eligible startups first
