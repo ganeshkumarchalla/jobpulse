@@ -64,6 +64,10 @@ export function JobRadarRow({
             </span>
             <span className="text-zinc-300 dark:text-white/20">•</span>
             <span className="tabular-nums">{job.applyByLabel}</span>
+            <span className="text-zinc-300 dark:text-white/20">•</span>
+            <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-white/[0.06] text-[#09090B] dark:text-[#eef4ff] font-medium tabular-nums text-[11px]">
+              {job.compensation}
+            </span>
           </div>
         </div>
       </div>
