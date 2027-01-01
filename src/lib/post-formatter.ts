@@ -7,7 +7,12 @@ export const LINKEDIN_IMPRESSION_MIN = 1100;
 export const LINKEDIN_IMPRESSION_MAX = 1850;
 
 export function formatCurrentDigestDate(): string {
-  return "Dec 30, 2026";
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date());
 }
 
 /**
@@ -66,8 +71,16 @@ export function generateLinkedInPost(
   const dateLabel = formatCurrentDigestDate();
   const hook = config.openingHook.replace("{date}", dateLabel);
   const autoSeoTags = generateDailyReachHashtags(selected);
-  const hashtagLine = autoSeoTags.join(" ");
-  const digestUrl = `https://jobpulse-flax.vercel.app/u/${username}/today`;
+  const customTags = (config.hashtags || [])
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((t) => (t.startsWith("#") ? t : `#${t}`));
+  const mergedTags = Array.from(new Set([...customTags, ...autoSeoTags]));
+  const hashtagLine = mergedTags.join(" ");
+  const appBase = (
+    process.env.NEXT_PUBLIC_APP_URL || "https://jobpulse-flax.vercel.app"
+  ).replace(/\/+$/, "");
+  const digestUrl = `${appBase}/u/${encodeURIComponent(username)}/today`;
 
   if (selected.length === 0) {
     return [

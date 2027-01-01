@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { SessionBadge } from "@/components/layout/SessionBadge";
 import { JobPulseLogo } from "@/components/ui/JobPulseLogo";
+import { useAutomator } from "@/context/automator-context";
 
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -39,6 +40,8 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const pathname = usePathname();
+  const { session } = useAutomator();
+  const digestHref = `/u/${encodeURIComponent(session.username || "today")}/today`;
 
   const navContent = (isCollapsed: boolean) => (
     <div className="flex flex-col h-full bg-white/85 dark:bg-[#040814]/75 backdrop-blur-2xl border-r border-zinc-200/80 dark:border-white/[0.12]">
@@ -102,7 +105,7 @@ export function Sidebar({
         {!isCollapsed && (
           <div className="pt-4 mt-4 border-t border-zinc-100 dark:border-white/[0.07]">
             <Link
-              href="/u/demo/today"
+              href={digestHref}
               onClick={onCloseMobile}
               className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#52525B] dark:text-zinc-400 hover:text-[#09090B] dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-white/[0.06] transition-colors"
             >

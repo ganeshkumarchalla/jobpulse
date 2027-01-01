@@ -17,8 +17,17 @@ export default function AppDashboardLayout({
 }) {
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [oauthError, setOauthError] = React.useState<string | null>(null);
   const pathname = usePathname();
   const { session, oauthConfigured } = useAutomator();
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get("oauth_error");
+    if (err) {
+      setOauthError(err);
+    }
+  }, []);
 
   const isSignedIn = Boolean(session.isRealOAuth) && session.status !== "expired";
 
@@ -48,6 +57,11 @@ export default function AppDashboardLayout({
               <h1 className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#09090B] dark:text-[#eef4ff]">
                 Sign in with LinkedIn
               </h1>
+              {oauthError && (
+                <p className="text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2">
+                  LinkedIn sign-in failed ({oauthError.replace(/_/g, " ")}). Please try again.
+                </p>
+              )}
             </div>
 
             <a

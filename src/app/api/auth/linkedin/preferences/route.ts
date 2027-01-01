@@ -1,14 +1,22 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
+  assertSameOrigin,
   updateAutopilotInSupabase,
   verifySessionCookie,
 } from "@/lib/supabase-sessions";
 
-const ALLOWED_POST_TIMES = new Set(["08:00", "10:30", "13:15", "18:30"]);
+const VALID_HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export async function POST(request: Request) {
   try {
+    if (!assertSameOrigin(request)) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden origin." },
+        { status: 403 }
+      );
+    }
+
     const cookieStore = await cookies();
     const raw = cookieStore.get("jobpulse_li_session")?.value;
     const parsed = verifySessionCookie<{ personUrn?: string }>(raw);
@@ -25,7 +33,7 @@ export async function POST(request: Request) {
     };
 
     const postTime =
-      body.postTime && ALLOWED_POST_TIMES.has(body.postTime)
+      typeof body.postTime === "string" && VALID_HHMM_RE.test(body.postTime)
         ? body.postTime
         : "08:00";
 

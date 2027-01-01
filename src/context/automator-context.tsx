@@ -19,6 +19,7 @@ import {
   INITIAL_SESSION,
 } from "@/lib/mock-data";
 import {
+  formatCurrentDigestDate,
   generateLinkedInPost,
   selectBestJobsForCharacterLimit,
 } from "@/lib/post-formatter";
@@ -71,13 +72,35 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
   const [alertSettings, setAlertSettings] = React.useState<AlertSettings>(
     INITIAL_ALERT_SETTINGS
   );
-  const [draftText, setDraftText] = React.useState<string>(() =>
-    generateLinkedInPost(
-      INITIAL_JOBS,
-      INITIAL_SCHEDULE_CONFIG,
-      INITIAL_SESSION.username
-    )
-  );
+  const [draftText, setDraftTextState] = React.useState<string>("");
+  const manualDraftEditedRef = React.useRef(false);
+  const configRef = React.useRef(config);
+  const usernameRef = React.useRef(session.username);
+
+  React.useEffect(() => {
+    setDraftTextState((prev) =>
+      prev ||
+      generateLinkedInPost(
+        INITIAL_JOBS,
+        INITIAL_SCHEDULE_CONFIG,
+        INITIAL_SESSION.username
+      )
+    );
+  }, []);
+
+  React.useEffect(() => {
+    configRef.current = config;
+  }, [config]);
+
+  React.useEffect(() => {
+    usernameRef.current = session.username;
+  }, [session.username]);
+
+  const setDraftText = React.useCallback((text: string) => {
+    manualDraftEditedRef.current = true;
+    setDraftTextState(text);
+  }, []);
+
   const [lastSyncedLabel, setLastSyncedLabel] = React.useState(
     "Fetching live openings..."
   );
@@ -111,10 +134,32 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
           if (!active || !data || !Array.isArray(data.jobs)) {
             return;
           }
-          setJobs(data.jobs);
-          setDraftText(
-            generateLinkedInPost(data.jobs, config, session.username)
-          );
+          const incoming = data.jobs as JobOpening[];
+          setJobs((prev) => {
+            const hadPrevSelections = prev.some((j) => j.selectedForPost);
+            const selectedMap = new Map(
+              prev.map((j) => [j.id, j.selectedForPost])
+            );
+            const merged = incoming.map((j) => ({
+              ...j,
+              selectedForPost: hadPrevSelections && selectedMap.has(j.id)
+                ? Boolean(selectedMap.get(j.id))
+                : j.selectedForPost,
+            }));
+            if (!manualDraftEditedRef.current) {
+              setDraftTextState(
+                generateLinkedInPost(merged, configRef.current, usernameRef.current)
+              );
+            }
+            return merged;
+          });
+          setConfig((prev) => ({
+            ...prev,
+            sources: prev.sources.map((src) => {
+              const count = incoming.filter((j) => j.platform === src.id).length;
+              return { ...src, jobsFoundToday: count };
+            }),
+          }));
           setLastSyncedLabel(
             `Auto-synced live (${data.totalCount} active jobs from ${data.source})`
           );
@@ -317,9 +362,10 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
 
   const setPostFormat = React.useCallback(
     (format: PostFormat) => {
+      manualDraftEditedRef.current = false;
       setConfig((prev) => {
         const nextConfig = { ...prev, postFormat: format };
-        setDraftText(generateLinkedInPost(jobs, nextConfig, session.username));
+        setDraftTextState(generateLinkedInPost(jobs, nextConfig, session.username));
         return nextConfig;
       });
     },
@@ -328,9 +374,10 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
 
   const setIncludeShareableLink = React.useCallback(
     (include: boolean) => {
+      manualDraftEditedRef.current = false;
       setConfig((prev) => {
         const nextConfig = { ...prev, includeShareableLink: include };
-        setDraftText(generateLinkedInPost(jobs, nextConfig, session.username));
+        setDraftTextState(generateLinkedInPost(jobs, nextConfig, session.username));
         return nextConfig;
       });
     },
@@ -338,7 +385,8 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
   );
 
   const regenerateDraft = React.useCallback(() => {
-    setDraftText(generateLinkedInPost(jobs, config, session.username));
+    manualDraftEditedRef.current = false;
+    setDraftTextState(generateLinkedInPost(jobs, config, session.username));
     addToast({
       title: "Draft regenerated",
       description: "Compiled from your latest selected jobs and template settings.",
@@ -356,13 +404,14 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
 
   const toggleJobSelection = React.useCallback(
     (jobId: string) => {
+      manualDraftEditedRef.current = false;
       setJobs((prevJobs) => {
         const nextJobs = prevJobs.map((job) =>
           job.id === jobId
             ? { ...job, selectedForPost: !job.selectedForPost }
             : job
         );
-        setDraftText(generateLinkedInPost(nextJobs, config, session.username));
+        setDraftTextState(generateLinkedInPost(nextJobs, config, session.username));
         return nextJobs;
       });
     },
@@ -370,6 +419,7 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
   );
 
   const autoFitBestJobs = React.useCallback(() => {
+    manualDraftEditedRef.current = false;
     const best = selectBestJobsForCharacterLimit(jobs, config, session.username);
     const bestIds = new Set(best.map((j) => j.id));
     const nextJobs = jobs.map((j) => ({
@@ -378,7 +428,7 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
     }));
     setJobs(nextJobs);
     const nextDraft = generateLinkedInPost(nextJobs, config, session.username);
-    setDraftText(nextDraft);
+    setDraftTextState(nextDraft);
     addToast({
       title: "Auto-fitted best jobs for LinkedIn impressions",
       description: `Selected ${best.length} top-scoring roles (${nextDraft.length.toLocaleString()} chars).`,
@@ -398,19 +448,29 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
           source?: string;
         };
         if (Array.isArray(data.jobs) && data.jobs.length > 0) {
+          const incoming = data.jobs;
           setJobs((prev) => {
             const selectedMap = new Map(
               prev.map((j) => [j.id, j.selectedForPost])
             );
-            const merged = data.jobs!.map((j) => ({
+            const merged = incoming.map((j) => ({
               ...j,
               selectedForPost: selectedMap.has(j.id)
                 ? Boolean(selectedMap.get(j.id))
                 : j.selectedForPost,
             }));
-            setDraftText(generateLinkedInPost(merged, config, session.username));
+            if (!manualDraftEditedRef.current) {
+              setDraftTextState(generateLinkedInPost(merged, config, session.username));
+            }
             return merged;
           });
+          setConfig((prev) => ({
+            ...prev,
+            sources: prev.sources.map((src) => ({
+              ...src,
+              jobsFoundToday: incoming.filter((j) => j.platform === src.id).length,
+            })),
+          }));
           setLastSyncedLabel(
             `Synced live (${data.totalCount} real jobs from ${data.source})`
           );
@@ -477,7 +537,7 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
       const newLog: PublishedPostLog = {
         id: `log_${Date.now()}`,
         publishedAt: new Date().toISOString(),
-        displayDateTime: "Dec 30, 2026 • Just now",
+        displayDateTime: `${formatCurrentDigestDate()} • Just now`,
         status: "Published",
         platforms: platforms.length > 0 ? platforms : ["LinkedIn"],
         jobsCount: selectedJobs.length,
@@ -507,8 +567,9 @@ export function AutomatorProvider({ children }: { children: React.ReactNode }) {
 
   const updateScheduleConfig = React.useCallback(
     (next: PostScheduleConfig) => {
+      manualDraftEditedRef.current = false;
       setConfig(next);
-      setDraftText(generateLinkedInPost(jobs, next, session.username));
+      setDraftTextState(generateLinkedInPost(jobs, next, session.username));
       fetch("/api/auth/linkedin/preferences", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

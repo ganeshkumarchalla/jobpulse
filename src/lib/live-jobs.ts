@@ -1,5 +1,32 @@
+import crypto from "crypto";
 import { JobOpening } from "@/types/automator";
 import { scoreJobForImpressions } from "@/lib/post-formatter";
+
+function getIstDateString(date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function stableShortHash(input: string): string {
+  return crypto.createHash("sha256").update(input).digest("hex").slice(0, 16);
+}
+
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/gi, "&")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d+);/g, (_m, code) => String.fromCharCode(Number(code)))
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 interface GreenhouseJob {
   id: number;
@@ -223,14 +250,16 @@ async function fetchLinkedInJobs(
     const dateMatch = block.match(/datetime="(\d{4}-\d{2}-\d{2})"/i);
 
     if (urlMatch && titleMatch && companyMatch) {
-      const title = titleMatch[1].replace(/<[^>]+>/g, "").trim();
-      const company = companyMatch[1].replace(/<[^>]+>/g, "").trim();
-      const loc = locMatch ? locMatch[1].replace(/<[^>]+>/g, "").trim() : "India";
-      const posted = dateMatch ? dateMatch[1] : new Date().toISOString().split("T")[0];
+      const title = decodeHtmlEntities(titleMatch[1].replace(/<[^>]+>/g, ""));
+      const company = decodeHtmlEntities(companyMatch[1].replace(/<[^>]+>/g, ""));
+      const loc = locMatch
+        ? decodeHtmlEntities(locMatch[1].replace(/<[^>]+>/g, ""))
+        : "India";
+      const posted = dateMatch ? dateMatch[1] : getIstDateString();
 
       if (title && company) {
         jobs.push({
-          id: `li_${Buffer.from(urlMatch[1]).toString("base64").slice(0, 14)}`,
+          id: `li_${stableShortHash(urlMatch[1])}`,
           title,
           company,
           companyLogoText: company.slice(0, 2).toUpperCase(),
@@ -297,13 +326,13 @@ async function fetchInternshalaIndiaJobs(query: string): Promise<JobOpening[]> {
         const path = titleMatch[1].startsWith("http")
           ? titleMatch[1]
           : `https://internshala.com${titleMatch[1]}`;
-        const title = titleMatch[2].replace(/<[^>]+>/g, "").trim();
-        const company = companyMatch[1].replace(/<[^>]+>/g, "").trim();
+        const title = decodeHtmlEntities(titleMatch[2].replace(/<[^>]+>/g, ""));
+        const company = decodeHtmlEntities(companyMatch[1].replace(/<[^>]+>/g, ""));
         const loc = locMatch
-          ? locMatch[1].replace(/<[^>]+>/g, "").trim()
+          ? decodeHtmlEntities(locMatch[1].replace(/<[^>]+>/g, ""))
           : "India";
         const salary = salaryMatch
-          ? salaryMatch[1].replace(/<[^>]+>/g, "").trim()
+          ? decodeHtmlEntities(salaryMatch[1].replace(/<[^>]+>/g, ""))
           : isInternship
             ? "Paid Internship"
             : "₹6+ LPA";
@@ -314,7 +343,7 @@ async function fetchInternshalaIndiaJobs(query: string): Promise<JobOpening[]> {
           (isInternship || meetsMinCompensation50kInr(salary))
         ) {
           jobs.push({
-            id: `is_${Buffer.from(path).toString("base64").slice(0, 14)}`,
+            id: `is_${stableShortHash(path)}`,
             title,
             company,
             companyLogoText: company.slice(0, 2).toUpperCase(),
@@ -490,13 +519,30 @@ export function meetsMinCompensation50kInr(salaryRaw?: string): boolean {
 }
 
 async function isJobUrlStillOpen(url: string): Promise<boolean> {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal") ||
+      /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|::1|fc|fd|fe80)/i.test(
+        host
+      )
+    ) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2000);
   try {
     const res = await fetch(url, {
       method: "HEAD",
       signal: controller.signal,
-      redirect: "follow",
+      redirect: "manual",
       cache: "no-store",
     });
     if (res.status === 404 || res.status === 410) return false;
@@ -543,7 +589,7 @@ export async function fetchLiveOfficialAtsJobs(
       const isIndia = /india|bengaluru|bangalore|hyderabad|mumbai|pune|delhi/i.test(
         loc
       );
-      const posted = item.updated_at?.split("T")[0] || "2026-12-30";
+      const posted = item.updated_at?.split("T")[0] || getIstDateString();
       results.push({
         id: `gh_${b.slug}_${item.id}`,
         title: item.title,
@@ -592,7 +638,7 @@ export async function fetchLiveOfficialAtsJobs(
       const isIndia = /india|bengaluru|bangalore|hyderabad|mumbai|pune/i.test(loc);
       const posted = item.createdAt
         ? new Date(item.createdAt).toISOString().split("T")[0]
-        : "2026-12-30";
+        : getIstDateString();
       results.push({
         id: `lever_${b.slug}_${item.id}`,
         title: item.text,
@@ -633,7 +679,7 @@ export async function fetchLiveOfficialAtsJobs(
     });
     matching.slice(0, 5).forEach((item) => {
       const loc = item.location || (item.isRemote ? "Remote" : "Hybrid");
-      const posted = item.publishedAt?.split("T")[0] || "2026-12-30";
+      const posted = item.publishedAt?.split("T")[0] || getIstDateString();
       results.push({
         id: `ashby_${b.slug}_${item.id}`,
         title: item.title,
@@ -677,7 +723,7 @@ export async function fetchLiveOfficialAtsJobs(
       )
       .slice(0, 25)
       .forEach((item) => {
-        const posted = item.publication_date?.split("T")[0] || "2026-12-30";
+        const posted = item.publication_date?.split("T")[0] || getIstDateString();
         results.push({
           id: `remotive_${item.id}`,
           title: item.title,
@@ -776,7 +822,7 @@ export async function fetchLiveOfficialAtsJobs(
                 item.annualSalaryMax
               ).toLocaleString()}/yr`
             : "See Official Listing";
-        const posted = item.pubDate?.split("T")[0] || "2026-12-30";
+        const posted = item.pubDate?.split("T")[0] || getIstDateString();
         results.push({
           id: `jobicy_${item.id}`,
           title: item.jobTitle,
@@ -821,7 +867,7 @@ export async function fetchLiveOfficialAtsJobs(
         const loc = item.locations?.[0]?.name || "Flexible / Remote";
         const isRemote = loc.toLowerCase().includes("remote");
         const lvl = item.levels?.[0]?.name || "";
-        const posted = item.publication_date?.split("T")[0] || "2026-12-30";
+        const posted = item.publication_date?.split("T")[0] || getIstDateString();
         results.push({
           id: `muse_${item.id}`,
           title: item.name,
@@ -920,7 +966,7 @@ export async function fetchLiveOfficialAtsJobs(
           ? new Date(item.pubDate * 1000).toISOString().split("T")[0]
           : new Date().toISOString().split("T")[0];
         results.push({
-          id: `him_${Buffer.from(item.guid || item.applicationLink).toString("base64").slice(0, 14)}`,
+          id: `him_${stableShortHash(item.guid || item.applicationLink)}`,
           title: item.title,
           company: item.companyName,
           companyLogoText: item.companyName.slice(0, 2).toUpperCase(),

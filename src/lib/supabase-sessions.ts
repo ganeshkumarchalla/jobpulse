@@ -103,6 +103,30 @@ function getHeaders() {
   };
 }
 
+export function assertSameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  const host =
+    request.headers.get("x-forwarded-host") || request.headers.get("host");
+  if (!host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+export function timingSafeBearerMatch(
+  authHeader: string | null,
+  expectedSecret: string | undefined
+): boolean {
+  if (!authHeader || !expectedSecret) return false;
+  const bufA = Buffer.from(authHeader, "utf8");
+  const bufB = Buffer.from(`Bearer ${expectedSecret}`, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export function isSupabaseConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
 }
@@ -117,6 +141,8 @@ export async function upsertLinkedInSession(input: {
   expiresAt: string;
 }): Promise<boolean> {
   if (!isSupabaseConfigured()) return false;
+
+  const existing = await getLinkedInSessionFromSupabase(input.personUrn);
 
   const res = await fetch(
     `${SUPABASE_URL}/rest/v1/jobpulse_linkedin_sessions?on_conflict=person_urn`,
@@ -133,8 +159,8 @@ export async function upsertLinkedInSession(input: {
         email: input.email || null,
         avatar_url: input.avatarUrl || null,
         encrypted_access_token: encryptToken(input.accessToken),
-        autopilot_enabled: true,
-        post_time: "08:00",
+        autopilot_enabled: existing ? existing.autopilot_enabled : true,
+        post_time: existing?.post_time || "08:00",
         expires_at: input.expiresAt,
         revoked_at: null,
         updated_at: new Date().toISOString(),
@@ -258,6 +284,24 @@ export async function getPublishLogsFromSupabase(
   if (!res.ok) return [];
   const rows = (await res.json()) as SupabasePublishLogRow[];
   return Array.isArray(rows) ? rows : [];
+}
+
+export async function hasPublishedTodayInSupabase(
+  personUrn: string,
+  istDayStartUtcIso: string
+): Promise<boolean> {
+  if (!isSupabaseConfigured() || !personUrn) return false;
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/jobpulse_publish_logs?person_urn=eq.${encodeURIComponent(
+      personUrn
+    )}&status=eq.Published&published_at=gte.${encodeURIComponent(
+      istDayStartUtcIso
+    )}&select=id&limit=1`,
+    { headers: getHeaders(), cache: "no-store" }
+  );
+  if (!res.ok) return false;
+  const rows = (await res.json()) as unknown[];
+  return Array.isArray(rows) && rows.length > 0;
 }
 
 export async function updateAutopilotInSupabase(input: {

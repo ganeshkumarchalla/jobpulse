@@ -53,10 +53,10 @@ export function PostComposer() {
 
   const countColor =
     charStatus === "exceeded"
-      ? "text-rose-700"
+      ? "text-rose-700 dark:text-rose-400"
       : charStatus === "warning"
-        ? "text-amber-700"
-        : "text-[#52525B]";
+        ? "text-amber-700 dark:text-amber-400"
+        : "text-[#52525B] dark:text-zinc-400";
 
   return (
     <Card staggerIndex={6} className="flex flex-col h-full">

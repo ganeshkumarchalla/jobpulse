@@ -8,8 +8,8 @@ import { JobPulseLogo } from "@/components/ui/JobPulseLogo";
 import { useAutomator } from "@/context/automator-context";
 
 export default function LandingPage() {
-  const { theme, toggleTheme, logs } = useAutomator();
-  const activeCreators = 20 + logs.length;
+  const { theme, toggleTheme, jobs } = useAutomator();
+  const liveJobCount = jobs.length;
 
   return (
     <div className="min-h-screen flex flex-col justify-between text-[var(--text-primary)]">
@@ -28,7 +28,7 @@ export default function LandingPage() {
           <div className="flex items-center gap-2.5">
             <div className="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/80 dark:border-white/[0.14] text-xs font-medium text-[#52525B] dark:text-[#a8bbe0] tabular-nums">
               <Users className="h-3.5 w-3.5 text-[#0A66C2] dark:text-[#8ed5ff]" />
-              <span>{activeCreators}</span>
+              <span>{liveJobCount} live</span>
             </div>
 
             <button

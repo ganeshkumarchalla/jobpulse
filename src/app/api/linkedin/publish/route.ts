@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { LINKEDIN_MAX_CHARS } from "@/lib/post-formatter";
 import {
+  assertSameOrigin,
+  decryptToken,
   getLinkedInSessionFromSupabase,
   recordPublishLogInSupabase,
   verifySessionCookie,
@@ -14,6 +16,13 @@ interface PublishRequestBody {
 
 export async function POST(request: Request) {
   try {
+    if (!assertSameOrigin(request)) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden origin." },
+        { status: 403 }
+      );
+    }
+
     const body = (await request.json()) as PublishRequestBody;
     const commentary = body.commentary?.trim() ?? "";
 
@@ -46,6 +55,8 @@ export async function POST(request: Request) {
     const parsed = verifySessionCookie<{
       personUrn?: string;
       accessToken?: string;
+      encryptedAccessToken?: string;
+      expiresAt?: string;
     }>(rawCookie);
     if (!parsed) {
       return NextResponse.json(
@@ -54,15 +65,20 @@ export async function POST(request: Request) {
       );
     }
 
-    let accessToken = parsed.accessToken || "";
+    let accessToken = parsed.encryptedAccessToken
+      ? decryptToken(parsed.encryptedAccessToken) || ""
+      : parsed.accessToken || "";
     const personUrn = parsed.personUrn || "";
+    let expiresAt = parsed.expiresAt || "";
 
     if (!accessToken && personUrn) {
       const dbRow = await getLinkedInSessionFromSupabase(personUrn);
       accessToken = dbRow?.accessToken || "";
+      expiresAt = dbRow?.expires_at || "";
     }
 
-    if (!accessToken || !personUrn) {
+    const expiresMs = expiresAt ? new Date(expiresAt).getTime() : NaN;
+    if (!accessToken || !personUrn || (!Number.isNaN(expiresMs) && Date.now() > expiresMs)) {
       return NextResponse.json(
         { ok: false, error: "LinkedIn session expired. Please reconnect." },
         { status: 401 }

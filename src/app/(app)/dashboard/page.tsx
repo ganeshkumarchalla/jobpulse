@@ -47,8 +47,8 @@ export default function DashboardPage() {
     },
     {
       label: "Posts Published",
-      value: (20 + publishedCount).toString(),
-      sub: "100% scheduled delivery",
+      value: publishedCount.toString(),
+      sub: "Scheduled & manual runs",
       icon: Send,
     },
   ];

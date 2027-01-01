@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { fetchLiveOfficialAtsJobs } from "@/lib/live-jobs";
+import { timingSafeBearerMatch } from "@/lib/supabase-sessions";
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!timingSafeBearerMatch(authHeader, process.env.CRON_SECRET)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 

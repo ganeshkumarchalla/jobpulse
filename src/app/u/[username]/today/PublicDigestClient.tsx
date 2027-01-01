@@ -59,26 +59,38 @@ export function PublicDigestClient({
 
   // Query backend /api/jobs/search when user types a search term
   React.useEffect(() => {
+    setPage(1);
+    setVisibleLimit(25);
     const q = searchQuery.trim();
     if (!q) {
       setLiveExtraJobs([]);
       return;
     }
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       setIsSearchingBackend(true);
       try {
-        const res = await fetch(`/api/jobs/search?q=${encodeURIComponent(q)}`);
+        const res = await fetch(`/api/jobs/search?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        });
         if (res.ok) {
           const data = (await res.json()) as { jobs?: typeof jobs };
           if (Array.isArray(data.jobs)) {
             setLiveExtraJobs(data.jobs);
           }
         }
+      } catch {
+        // Ignore aborted requests
       } finally {
-        setIsSearchingBackend(false);
+        if (!controller.signal.aborted) {
+          setIsSearchingBackend(false);
+        }
       }
     }, 350);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [searchQuery]);
 
   const handleLoadNextPage = async () => {
@@ -158,7 +170,8 @@ export function PublicDigestClient({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const curatorName = session.isRealOAuth
+  const isOwnDigest = Boolean(session.isRealOAuth && session.username === username);
+  const curatorName = isOwnDigest
     ? session.name
     : username === "today" || username === "demo"
       ? "JobPulse Daily"
@@ -227,7 +240,7 @@ export function PublicDigestClient({
           className="stagger-in text-center space-y-3"
         >
           <div className="h-16 w-16 rounded-full bg-[#0A66C2] text-white flex items-center justify-center text-lg font-semibold mx-auto shadow-md ring-2 ring-white/20 overflow-hidden">
-            {session.isRealOAuth && session.avatarUrl ? (
+            {isOwnDigest && session.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={session.avatarUrl}

@@ -181,6 +181,7 @@ export default function HistoryPage() {
             <LinkedInPostPreview
               authorName={session.name}
               authorHeadline={session.headline}
+              avatarUrl={session.avatarUrl}
               timestampLabel={selectedLog.displayDateTime}
               content={selectedLog.commentary}
               includeShareableLink={selectedLog.status === "Published"}

@@ -53,7 +53,7 @@ export function Switch({
       className={`apple-press relative inline-flex shrink-0 items-center rounded-full border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A66C2]/40 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${trackSize} ${
         checked
           ? "bg-[#0A66C2] border-[#0A66C2]"
-          : "bg-zinc-200/90 border-zinc-300/80"
+          : "bg-zinc-200/90 dark:bg-white/15 border-zinc-300/80 dark:border-white/20"
       }`}
     >
       <span

@@ -15,7 +15,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+      className="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
     >
       {toasts.map((toast) => (
         <div
@@ -32,9 +32,9 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
             <Info className="h-4 w-4 text-[#0A66C2] shrink-0 mt-0.5" />
           )}
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-[#09090B]">{toast.title}</p>
+            <p className="text-sm font-medium text-[#09090B] dark:text-zinc-100">{toast.title}</p>
             {toast.description && (
-              <p className="text-xs text-[#52525B] mt-0.5 leading-relaxed">
+              <p className="text-xs text-[#52525B] dark:text-zinc-400 mt-0.5 leading-relaxed">
                 {toast.description}
               </p>
             )}
@@ -43,7 +43,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
             type="button"
             onClick={() => onDismiss(toast.id)}
             aria-label="Dismiss notification"
-            className="text-zinc-400 hover:text-zinc-700 p-0.5 rounded-md cursor-pointer"
+            className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-0.5 rounded-md cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>

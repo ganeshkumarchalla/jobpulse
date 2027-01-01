@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const CSP_HEADER = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https://media.licdn.com https://*.licdn.com https://www.google.com https://*.gstatic.com",
   "font-src 'self' data:",
@@ -13,6 +13,7 @@ const CSP_HEADER = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

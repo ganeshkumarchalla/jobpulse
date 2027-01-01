@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
+  encryptToken,
   signSessionCookie,
   upsertLinkedInSession,
 } from "@/lib/supabase-sessions";
@@ -106,12 +107,12 @@ export async function GET(request: Request) {
       expiresAt,
     });
 
-    // Store lightweight session pointer (plus fallback token only if Supabase isn't configured yet)
+    // Store lightweight session pointer (plus encrypted fallback token only if Supabase isn't configured yet)
     const cookiePayload = savedInSupabase
       ? { personUrn, storedInSupabase: true }
       : {
           isRealOAuth: true,
-          accessToken: tokenData.access_token,
+          encryptedAccessToken: encryptToken(tokenData.access_token),
           sub: profile.sub,
           personUrn,
           name: displayName,

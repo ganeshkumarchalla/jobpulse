@@ -491,7 +491,7 @@ export default function AutomationRulesPage() {
       </Card>
 
       {isDirty && (
-        <div className="fixed bottom-16 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl">
+        <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl">
           <div className="bg-[#09090B]/95 dark:bg-[#18181B]/95 backdrop-blur-xl text-white rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-4 border border-zinc-800 dark:border-white/15">
             <p className="text-xs sm:text-sm font-medium">
               You have unsaved automation rule changes
